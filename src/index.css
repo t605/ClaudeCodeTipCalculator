@@ -8,6 +8,7 @@
   --accent: #4f6bed;
   --accent-soft: #eef1fe;
   --accent-border: #d5dcfb;
+  --danger: #c43d4c;
   font-family: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif;
   color: var(--text);
   background: var(--bg);
@@ -25,6 +26,7 @@
     --accent: #8ea2ff;
     --accent-soft: #1f2540;
     --accent-border: #343d66;
+    --danger: #f08a95;
   }
 }
 

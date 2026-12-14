@@ -101,33 +101,24 @@
 }
 
 .unit-select option {
-  color: #1f2430;
+  /* Follow the theme, so the list is readable in dark mode too. */
+  color: var(--text);
+  background: var(--card);
 }
 
-.chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
+.input.invalid {
+  border-color: var(--danger);
 }
 
-.chip {
-  flex: 1;
-  min-width: 56px;
-  padding: 8px 0;
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  background: transparent;
-  color: var(--muted);
-  font: inherit;
-  font-size: 0.85rem;
-  font-weight: 600;
-  cursor: pointer;
+.input.invalid:focus-within {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--danger) 22%, transparent);
 }
 
-.chip.active {
-  background: var(--accent-soft);
-  border-color: var(--accent-border);
-  color: var(--accent);
+.error {
+  margin: 0;
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--danger);
 }
 
 .split {
@@ -169,7 +160,6 @@
 }
 
 .action:focus-visible,
-.chip:focus-visible,
 .split-toggle:focus-visible,
 .unit-select:focus-visible {
   outline: 2px solid var(--accent);
@@ -182,12 +172,6 @@
   gap: 10px;
   padding-top: 16px;
   border-top: 1px solid var(--border);
-}
-
-.actions-col {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
 }
 
 .action {
