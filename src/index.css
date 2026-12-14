@@ -1,33 +1,33 @@
+/* Dark SaaS Glass palette, the same colours as Expense Tracker. Dark only. */
 :root {
-  --bg: #f3f5f9;
-  --card: #ffffff;
-  --field: #f3f5f9;
-  --border: #e3e7ef;
-  --text: #1f2430;
-  --muted: #6b7280;
-  --accent: #4f6bed;
-  --accent-soft: #eef1fe;
-  --accent-border: #d5dcfb;
-  --danger: #c43d4c;
-  font-family: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif;
-  color: var(--text);
-  background: var(--bg);
-  color-scheme: light dark;
-}
+  --canvas: #0b1020; /* page background */
+  --sunken: #111a2e; /* inside of input boxes */
+  --surface: #18253b; /* main card */
+  --elevated: #22324b; /* hover, pressed */
+  --glass: #263955; /* translucent layer */
+  --border: #465a76;
+  --text: #f4f6ff;
+  --soft: #c1cce0; /* secondary text */
+  --muted: #9aa8c2; /* hints, 4.8:1 or more on every panel */
+  --accent: #6497ff;
+  --accent-soft-text: #bed4ff;
+  --accent-strong: #3d6bd6; /* filled buttons, white text 4.9:1 */
+  --violet: #a78bfa;
+  --violet-strong: #6d4fd8;
+  --danger: #e86e7b;
+  --danger-soft: #f5b4bc;
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #0f1218;
-    --card: #181c25;
-    --field: #0f1218;
-    --border: #2a3040;
-    --text: #e8ebf3;
-    --muted: #9aa3b5;
-    --accent: #8ea2ff;
-    --accent-soft: #1f2540;
-    --accent-border: #343d66;
-    --danger: #f08a95;
-  }
+  /* Names used by the component styles. */
+  --card: var(--surface);
+  --field: var(--sunken);
+  --accent-tint: rgb(100 151 255 / 0.12);
+  --accent-border: rgb(100 151 255 / 0.45);
+
+  font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  color: var(--text);
+  background: var(--canvas);
+  color-scheme: dark;
+  -webkit-text-size-adjust: 100%;
 }
 
 * {
@@ -36,5 +36,24 @@
 
 body {
   margin: 0;
-  background: var(--bg);
+  min-height: 100vh;
+  min-height: 100dvh;
+  background-color: var(--canvas);
+  /* Soft blue and violet glow behind the page; text always sits on solid panels. */
+  background-image:
+    radial-gradient(60rem 40rem at 10% -10%, rgb(100 151 255 / 0.12), transparent 60%),
+    radial-gradient(50rem 35rem at 100% 0%, rgb(167 139 250 / 0.1), transparent 60%);
+  background-attachment: fixed;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Visible keyboard focus everywhere. */
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+input,
+select {
+  color-scheme: dark;
 }

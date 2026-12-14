@@ -1,7 +1,7 @@
 # CLAUDE.md - Claude Code Tip Calculator
 
 ## What it is
-A small web app (Vite + React + TypeScript) that calculates tip amount, total and per-person share from a bill and a tip percentage. Layout follows the owner's screenshot: one card with Bill, Tip, Tip amount, Total. Extras: currency select (USD by default), a free tip field (no presets: tips differ by country), collapsible split section (1-5 people, tip per person, total per person), footer buttons Share result / Clear all changes (back to defaults), dark mode.
+A small web app (Vite + React + TypeScript) that calculates tip amount, total and per-person share from a bill and a tip percentage. Layout follows the owner's screenshot: one card with Bill, Tip, Tip amount, Total. Extras: currency select (USD by default), a free tip field (no presets: tips differ by country), collapsible split section (1-5 people, tip per person, total per person), footer buttons Share result / Clear all changes (back to defaults). Dark SaaS Glass design (dark only), the owner's panda logo in the header.
 Main use is on a phone in a restaurant; nothing is saved and there is no export (owner's decision, 2026-12-14). Being reworked as a second web-testing portfolio app.
 
 ## Decisions (do not "correct")
@@ -9,7 +9,9 @@ Main use is on a phone in a restaurant; nothing is saved and there is no export 
 - Money is written per currency with a fixed table in `src/money.ts` (USD `1,234.50`, EUR `1.234,50`, PLN `1 234,50`, CHF `1'234.50`, HUF no decimals), never from the browser's language, so every device shows the same text. Input accepts comma or dot and strips other characters. (Replaced the old "always comma, two decimals" rule on 2026-12-14 at the owner's request.)
 - Limits: tip 0-100%, people 1-5 (empty counts as 0% / 1 person). Out of range shows an error under the field and "—" in the result boxes.
 - Tip amount and Total are read-only outputs, never editable.
-- No UI library and no state library: plain React state and plain CSS with variables (light/dark via `prefers-color-scheme`).
+- No UI library and no state library: plain React state and plain CSS with variables.
+- Design: Dark SaaS Glass, the same palette as the owner's Expense Tracker (tokens in `src/index.css`). Dark only, no light theme.
+- Phone first: made for screens 360-430 px wide (owner tests on Samsung Galaxy A56, also Xiaomi). Inputs 16 px+ so phones do not zoom, touch targets 44 px+, safe-area padding.
 - This is a Node project, so the Python `.bat` launcher / release-zip pattern from the shared CLAUDE.md does not apply.
 
 ## Files
@@ -27,7 +29,7 @@ A terminal opened before Node was installed will not find `npm`; open a new one.
 
 ## Publishing
 - Installable PWA via `vite-plugin-pwa` (manifest + service worker generated at build). `base: './'` in `vite.config.ts` so it works under a GitHub Pages sub-path.
-- Icons in `public/` are a generated neutral "%" tile, not the owner's logo: the project is public and the logo file is only 93x66 px.
+- Logo: the owner's panda logo (`src/assets/logo.png`, 93x66, copied unchanged from Expense Tracker) in the header. Icons in `public/` are that logo, unchanged, centred on its own dark background and resized; never redraw or replace it. The owner chose to show his logo in this public repo (2026-12-14); this replaces the earlier neutral "%" icon. Because the source is small, the 512 px icons look soft; a larger source file would fix that.
 - `.github/workflows/deploy.yml` tests, builds and deploys to GitHub Pages on push to `main`.
 - Service-worker registration could not be verified in the built-in preview browser (it refuses to register one); test install and offline on a real phone after publishing.
 
@@ -55,4 +57,4 @@ What cost the most rounds last time, and the sentence that prevents it:
 - Stray pasted text -> re-read pasted text from lessons before sending.
 - GitHub Pages: set Source = GitHub Actions BEFORE the first push; Pages is in the
   repository Settings, not the account settings.
-- Public repo -> neutral generated icon, not a personal logo.
+- Logo: always the owner's own panda logo, unchanged.

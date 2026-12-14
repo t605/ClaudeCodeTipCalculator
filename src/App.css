@@ -1,33 +1,74 @@
+/* Phone first: made for screens 360-430 px wide (Galaxy A56, Xiaomi);
+   on a computer the same card sits in the middle. */
+
 .page {
   min-height: 100vh;
+  min-height: 100dvh;
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: center;
-  padding: clamp(16px, 4vw, 40px);
+  padding: max(16px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right))
+    max(16px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+}
+
+@media (min-width: 600px) {
+  .page {
+    align-items: center;
+    padding: 40px;
+  }
 }
 
 .card {
   width: 100%;
-  max-width: 420px;
-  background: var(--card);
-  border-radius: 16px;
-  padding: clamp(20px, 5vw, 32px);
-  box-shadow: 0 8px 30px rgba(20, 30, 60, 0.1);
+  max-width: 440px;
+  background: rgb(24 37 59 / 0.85);
+  border: 1px solid rgb(70 90 118 / 0.6);
+  border-radius: 20px;
+  padding: 20px 16px 16px;
+  box-shadow:
+    0 20px 50px rgb(0 0 0 / 0.45),
+    inset 0 1px 0 rgb(255 255 255 / 0.04);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 16px;
+}
+
+@media (min-width: 380px) {
+  .card {
+    padding: 24px 20px 20px;
+  }
 }
 
 .header {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  gap: 12px;
+}
+
+/* The owner's panda logo, shown unchanged on a dark backing, as in Expense Tracker. */
+.logo {
+  display: flex;
+  align-items: center;
+  height: 40px;
+  padding: 0 4px;
+  border-radius: 10px;
+  background: #000;
+  box-shadow: 0 0 0 1px rgb(70 90 118 / 0.6);
+}
+
+.logo img {
+  display: block;
+  height: 32px;
+  width: auto;
 }
 
 .title {
   margin: 0;
   font-size: 1.25rem;
   font-weight: 650;
+  letter-spacing: -0.01em;
 }
 
 .field {
@@ -37,26 +78,26 @@
 }
 
 .field label {
-  font-size: 0.8rem;
+  font-size: 0.85rem;
   font-weight: 500;
-  color: var(--muted);
+  color: var(--soft);
 }
 
 .input {
   display: flex;
   align-items: center;
   gap: 12px;
-  height: 48px;
+  min-height: 52px;
   padding: 0 14px;
   background: var(--field);
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: 12px;
   transition: border-color 0.15s, box-shadow 0.15s;
 }
 
 .input:focus-within {
   border-color: var(--accent);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent);
+  box-shadow: 0 0 0 3px rgb(100 151 255 / 0.25);
 }
 
 .input input,
@@ -67,32 +108,48 @@
   outline: 0;
   background: transparent;
   font: inherit;
-  font-family: ui-monospace, 'SF Mono', Consolas, monospace;
-  font-size: 1.05rem;
+  font-family: ui-monospace, 'SF Mono', 'Roboto Mono', Consolas, monospace;
+  /* 16 px or more, so phones do not zoom in when the field is tapped. */
+  font-size: 1.1rem;
   color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.input input::placeholder {
+  color: var(--muted);
+}
+
+.readonly {
+  background: rgb(17 26 46 / 0.6);
+  border-style: dashed;
 }
 
 .readonly output {
-  color: var(--accent);
+  color: var(--accent-soft-text);
 }
 
 .total {
-  background: var(--accent-soft);
-  border-color: var(--accent-border);
+  background: var(--accent-tint);
+  border: 1px solid var(--accent-border);
 }
 
 .total output {
   font-weight: 700;
+  color: var(--text);
 }
 
 .unit,
 .unit-select {
-  font-size: 0.8rem;
+  font-size: 0.85rem;
   font-weight: 600;
   color: var(--accent);
 }
 
 .unit-select {
+  min-height: 44px;
+  padding: 0 4px;
   border: 0;
   background: transparent;
   font-family: inherit;
@@ -101,9 +158,8 @@
 }
 
 .unit-select option {
-  /* Follow the theme, so the list is readable in dark mode too. */
   color: var(--text);
-  background: var(--card);
+  background: var(--surface);
 }
 
 .input.invalid {
@@ -111,14 +167,14 @@
 }
 
 .input.invalid:focus-within {
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--danger) 22%, transparent);
+  box-shadow: 0 0 0 3px rgb(232 110 123 / 0.25);
 }
 
 .error {
   margin: 0;
-  font-size: 0.8rem;
+  font-size: 0.85rem;
   font-weight: 500;
-  color: var(--danger);
+  color: var(--danger-soft);
 }
 
 .split {
@@ -126,13 +182,14 @@
   flex-direction: column;
   gap: 16px;
   padding-top: 16px;
-  border-top: 1px solid var(--border);
+  border-top: 1px solid rgb(70 90 118 / 0.6);
 }
 
 .split-toggle {
   display: flex;
   align-items: center;
   gap: 10px;
+  min-height: 44px;
   padding: 0;
   border: 0;
   background: none;
@@ -156,14 +213,7 @@
 .split-body {
   display: flex;
   flex-direction: column;
-  gap: 18px;
-}
-
-.action:focus-visible,
-.split-toggle:focus-visible,
-.unit-select:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
+  gap: 16px;
 }
 
 .actions {
@@ -171,48 +221,51 @@
   grid-template-columns: 1fr 1fr;
   gap: 10px;
   padding-top: 16px;
-  border-top: 1px solid var(--border);
+  border-top: 1px solid rgb(70 90 118 / 0.6);
 }
 
 .action {
   display: flex;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  min-height: 44px;
+  min-height: 52px;
   padding: 10px 12px;
   border: 1px solid var(--border);
-  border-radius: 10px;
-  background: transparent;
+  border-radius: 12px;
+  background: var(--elevated);
   color: var(--text);
   font: inherit;
-  font-size: 0.85rem;
+  font-size: 0.95rem;
   font-weight: 600;
   cursor: pointer;
-  transition: background 0.15s, border-color 0.15s;
+  transition: background 0.15s, border-color 0.15s, filter 0.15s;
 }
 
 .action:hover {
-  background: var(--accent-soft);
-  border-color: var(--accent-border);
+  background: var(--glass);
+}
+
+.action.share {
+  border-color: transparent;
+  background: linear-gradient(90deg, var(--accent-strong), var(--violet-strong));
+  color: #fff;
+}
+
+.action.share:hover {
+  filter: brightness(1.08);
 }
 
 .share-icon {
   display: grid;
   place-items: center;
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  background: var(--accent);
-  color: var(--card);
 }
 
 .note {
   grid-column: 1 / -1;
   margin: 0;
-  min-height: 1em;
+  min-height: 1.2em;
   text-align: center;
-  font-size: 0.8rem;
-  color: var(--muted);
+  font-size: 0.85rem;
+  color: var(--soft);
 }

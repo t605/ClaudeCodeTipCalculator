@@ -10,6 +10,7 @@ import {
   tipError,
 } from './calc'
 import { CURRENCIES, type Currency, DEFAULT_CURRENCY, formatMoney, isCurrency } from './money'
+import logo from './assets/logo.png'
 import './App.css'
 
 const DEFAULTS = { bill: '321.00', tip: '10', currency: DEFAULT_CURRENCY as Currency, people: '2' }
@@ -71,6 +72,9 @@ function App() {
     <main className="page">
       <section className="card" aria-label="Tip calculator">
         <header className="header">
+          <span className="logo" aria-hidden="true">
+            <img src={logo} width={93} height={66} alt="" />
+          </span>
           <h1 className="title">Tip Calculator</h1>
         </header>
 
