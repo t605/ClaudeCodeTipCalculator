@@ -3,7 +3,7 @@
 A mobile-first web app that works out the tip, the total and each person's share of a restaurant bill, and can show the total in a second currency.
 It is also a public practice target for web test automation: every control has a stable test id, and the rules below say exactly what the app should do.
 
-**Live demo:** https://t605.github.io/TipCalculator/
+Link : https://t605.github.io/TipCalculator/
 **Current version:** 1.0.0 (see [CHANGELOG.md](CHANGELOG.md))
 
 ## Features
