@@ -10,6 +10,8 @@ import {
   tipError,
 } from './calc'
 import { CURRENCIES, type Currency, DEFAULT_CURRENCY, formatMoney, isCurrency } from './money'
+import { convert, formatRate, rateBetween } from './rates'
+import { useRates } from './useRates'
 import logo from './assets/logo.png'
 import './App.css'
 
@@ -25,11 +27,24 @@ function App() {
   const [people, setPeople] = useState(DEFAULTS.people)
   const [splitOpen, setSplitOpen] = useState(true)
   const [shareNote, setShareNote] = useState('')
+  /** Second currency to show the total in; '' means no conversion. */
+  const [convertTo, setConvertTo] = useState<Currency | ''>('')
+  const rates = useRates(convertTo !== '')
 
   const tipProblem = tipError(tip)
   const peopleProblem = peopleError(people)
   const result = calculate(bill, tip, people)
   const show = (value: number | undefined) => (value === undefined ? NO_VALUE : formatMoney(value, currency))
+  const showConverted = (value: number | undefined) =>
+    value === undefined || convertTo === '' || !rates.rates
+      ? NO_VALUE
+      : formatMoney(convert(value, currency, convertTo, rates.rates), convertTo)
+
+  const changeCurrency = (next: Currency) => {
+    setCurrency(next)
+    // Converting into the same currency means nothing, so switch conversion off.
+    if (next === convertTo) setConvertTo('')
+  }
 
   const reset = () => {
     setBill(DEFAULTS.bill)
@@ -37,6 +52,7 @@ function App() {
     setCurrency(DEFAULTS.currency)
     setPeople(DEFAULTS.people)
     setSplitOpen(true)
+    setConvertTo('')
     setShareNote('')
   }
 
@@ -53,7 +69,11 @@ function App() {
     const text =
       `Bill ${bill || '0'} ${currency}, tip ${tip || '0'}%: tip ${formatMoney(result.tipAmount, currency)}, ` +
       `total ${formatMoney(result.total, currency)} ${currency}. ` +
-      `Split between ${parsePeople(people)}: ${formatMoney(result.totalPerPerson, currency)} ${currency} each.`
+      `Split between ${parsePeople(people)}: ${formatMoney(result.totalPerPerson, currency)} ${currency} each.` +
+      (convertTo !== '' && rates.rates
+        ? ` In ${convertTo}: total ${showConverted(result.total)}, ` +
+          `${showConverted(result.totalPerPerson)} each (rates of ${rates.rates.date}).`
+        : '')
     try {
       if (navigator.share) {
         await navigator.share({ title: 'Tip calculator', text })
@@ -93,7 +113,7 @@ function App() {
               className="unit-select"
               value={currency}
               onChange={(e) => {
-                if (isCurrency(e.target.value)) setCurrency(e.target.value)
+                if (isCurrency(e.target.value)) changeCurrency(e.target.value)
               }}
             >
               {CURRENCIES.map((c) => (
@@ -140,6 +160,52 @@ function App() {
             <span className="unit">{currency}</span>
           </div>
         </div>
+
+        <div className="field">
+          <label htmlFor="convert-to">Convert to</label>
+          <div className="input">
+            <select
+              id="convert-to"
+              className="convert-select"
+              value={convertTo}
+              onChange={(e) => setConvertTo(isCurrency(e.target.value) ? e.target.value : '')}
+            >
+              <option value="">No conversion</option>
+              {CURRENCIES.filter((c) => c !== currency).map((c) => (
+                <option key={c}>{c}</option>
+              ))}
+            </select>
+          </div>
+        </div>
+
+        {convertTo !== '' && (
+          <div className="convert-body">
+            <div className="field">
+              <label htmlFor="converted-total">Total in {convertTo}</label>
+              <div className="input readonly total">
+                <output id="converted-total">{showConverted(result?.total)}</output>
+                <span className="unit">{convertTo}</span>
+              </div>
+            </div>
+            <p className={'rates-note' + (rates.status === 'error' ? ' error' : '')} role="status" data-status={rates.status}>
+              {rates.status === 'loading' && 'Loading exchange rates…'}
+              {(rates.status === 'ready' || rates.status === 'saved') && rates.rates && (
+                <>
+                  1 {currency} = {formatRate(rateBetween(currency, convertTo, rates.rates), convertTo)} {convertTo}
+                  {' · '}
+                  {rates.status === 'saved' ? 'offline, saved rates of ' : 'rates of '}
+                  {rates.rates.date} (Frankfurter)
+                </>
+              )}
+              {rates.status === 'error' && 'Exchange rates are unavailable. Check the internet connection.'}
+            </p>
+            {rates.status === 'error' && (
+              <button type="button" className="retry" onClick={rates.retry}>
+                Try again
+              </button>
+            )}
+          </div>
+        )}
 
         <div className="split">
           <button
@@ -204,6 +270,16 @@ function App() {
                   <span className="unit">{currency}</span>
                 </div>
               </div>
+
+              {convertTo !== '' && (
+                <div className="field">
+                  <label htmlFor="converted-per-person">Total per person in {convertTo}</label>
+                  <div className="input readonly total">
+                    <output id="converted-per-person">{showConverted(result?.totalPerPerson)}</output>
+                    <span className="unit">{convertTo}</span>
+                  </div>
+                </div>
+              )}
             </div>
           )}
         </div>
