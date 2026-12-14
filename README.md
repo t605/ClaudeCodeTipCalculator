@@ -21,8 +21,8 @@ It is also a public practice target for web test automation: every control has a
 1. Enter the bill amount (comma or dot both work) and pick its currency.
 2. Enter the tip percentage. The tip amount and the total appear at once.
 3. Optional: in **Convert to**, choose a second currency to see the total in it.
-4. Optional: in **Are you splitting the bill?**, enter the number of people (1-5) to see each person's share.
-5. Tap **Share result** to send the summary, or **Clear all changes** to start again (321.00 USD, 10%, 2 people).
+4. Optional: tap **Are you splitting the bill?** to open it and enter the number of people (1-5) to see each person's share.
+5. Tap **Share result** to send the summary, or **Clear all changes** to start again (empty bill, tip and number of people, USD).
 
 ### Install on your phone
 - Android (Chrome, Edge, Samsung Internet): open the live demo, then menu > **Install app** or **Add to Home screen**.
@@ -110,13 +110,14 @@ Prefer these over text or CSS classes; they do not change when the design change
 Every field also has a visible label, so `getByLabel('Bill')`, `getByLabel('Total')` and `getByRole('button', { name: 'Clear all changes' })` work too. Invalid fields get `aria-invalid="true"`.
 
 ### Rules to test against
-- Defaults (also after "Clear all changes"): bill `321.00`, USD, tip `10`, 2 people, split open, no conversion. Results: tip `32.10`, total `353.10`, per person `16.05` and `176.55`.
+- Defaults (also after "Clear all changes"): Bill, Tip and Number of people empty (their placeholders show `0.00`, `0` and `1`), USD, split section closed, no conversion. Every result shows `0.00`.
+- Example: bill `321.00`, tip `10`, 2 people gives tip `32.10`, total `353.10`, per person `16.05` and `176.55`.
 - Bill: letters and extra separators are removed while typing; empty counts as 0.
 - Tip: empty counts as 0%. `0` and `100` are valid; `100.01` and above show "Tip must be from 0 to 100%" and every result shows `—`.
 - People: empty counts as 1. `1` and `5` are valid; `0` or `6`-`99` show "Number of people must be from 1 to 5" and every result shows `—`. Only digits can be typed, at most two.
 - Money format is fixed per currency (it does not depend on the browser's language): USD/GBP/ILS `1,234.50`, EUR `1.234,50`, PLN/CZK `1 234,50` (plain space), CHF `1'234.50`, HUF `1 235` (no decimals).
 - "Convert to" lists every currency except the bill currency. Choosing the same currency for the bill switches conversion off.
-- With the sample rates below and the defaults, choosing ILS gives `1 USD = 3.2000 ILS · rates of 2026-12-14 (Frankfurter)`, Total in ILS `1,129.92` and per person `564.96`; offline it says `offline, saved rates of …`.
+- With the sample rates below and the example above (bill `321.00`, tip `10`, 2 people), choosing ILS gives `1 USD = 3.2000 ILS · rates of 2026-12-14 (Frankfurter)`, Total in ILS `1,129.92` and per person `564.96`; offline it says `offline, saved rates of …`.
 
 ### Making exchange rates predictable
 Rates come from one request: `GET https://api.frankfurter.dev/v2/rates?base=EUR&quotes=USD,GBP,ILS,PLN,CZK,HUF,CHF`. Answer it yourself with `test-data/frankfurter-rates.json` (round numbers: 1 EUR = 1.25 USD = 4 ILS, so 1 USD = 3.2 ILS), and start each test with clean storage, because the app keeps the downloaded rates for the day in localStorage under `tip-calculator:rates`.
@@ -134,6 +135,10 @@ test('converts the total to ILS', async ({ page }) => {
     route.fulfill({ path: 'test-data/frankfurter-rates.json' }),
   )
   await page.goto('http://localhost:5173')
+  await page.getByTestId('bill-input').fill('321.00')
+  await page.getByTestId('tip-input').fill('10')
+  await page.getByTestId('split-toggle').click() // the split section starts closed
+  await page.getByTestId('people-input').fill('2')
   await page.getByTestId('convert-select').selectOption('ILS')
   await expect(page.getByTestId('rates-note')).toHaveAttribute('data-status', 'ready')
   await expect(page.getByTestId('converted-total')).toHaveText('1,129.92')

@@ -15,7 +15,8 @@ import { useRates } from './useRates'
 import logo from './assets/logo.png'
 import './App.css'
 
-const DEFAULTS = { bill: '321.00', tip: '10', currency: DEFAULT_CURRENCY as Currency, people: '2' }
+/** Bill, Tip and Number of people start empty (shown as the 0.00, 0 and 1 placeholders), so nothing has to be erased first. */
+const DEFAULTS = { bill: '', tip: '', currency: DEFAULT_CURRENCY as Currency, people: '' }
 
 /** Shown in a result box while the tip or the number of people is out of range. */
 const NO_VALUE = '—'
@@ -25,7 +26,8 @@ function App() {
   const [tip, setTip] = useState(DEFAULTS.tip)
   const [currency, setCurrency] = useState<Currency>(DEFAULTS.currency)
   const [people, setPeople] = useState(DEFAULTS.people)
-  const [splitOpen, setSplitOpen] = useState(true)
+  /** Closed at start, so someone paying alone is not distracted by it. */
+  const [splitOpen, setSplitOpen] = useState(false)
   const [shareNote, setShareNote] = useState('')
   /** Second currency to show the total in; '' means no conversion. */
   const [convertTo, setConvertTo] = useState<Currency | ''>('')
@@ -51,7 +53,7 @@ function App() {
     setTip(DEFAULTS.tip)
     setCurrency(DEFAULTS.currency)
     setPeople(DEFAULTS.people)
-    setSplitOpen(true)
+    setSplitOpen(false)
     setConvertTo('')
     setShareNote('')
   }
