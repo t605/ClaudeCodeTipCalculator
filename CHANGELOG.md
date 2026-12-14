@@ -17,6 +17,7 @@ First public release. The app is ready for everyday use on a phone and as a prac
 ### Changed
 - New Dark SaaS Glass design with the author's panda logo; made for phone screens (360-430 px wide), with large touch targets and safe-area padding.
 - Bill, Tip and Number of people start empty (shown as `0.00`, `0` and `1`) instead of a sample bill of 321.00 with a 10% tip for 2 people, so you can type your own values straight away. "Clear all changes" returns to this empty state.
+- The "Are you splitting the bill?" section starts closed, so it stays out of the way when you pay alone; tap it to split. "Clear all changes" closes it again.
 - US dollar is now the default currency (EUR, GBP, ILS, PLN, CZK, HUF and CHF are still available).
 - Tip is a free percentage field instead of preset buttons, because usual tips differ by country.
 - Money is written the way each currency usually is (`1,234.50` USD, `1.234,50` EUR, `1 234,50` PLN, `1'234.50` CHF, `1 235` HUF), the same on every device.

@@ -26,7 +26,8 @@ function App() {
   const [tip, setTip] = useState(DEFAULTS.tip)
   const [currency, setCurrency] = useState<Currency>(DEFAULTS.currency)
   const [people, setPeople] = useState(DEFAULTS.people)
-  const [splitOpen, setSplitOpen] = useState(true)
+  /** Closed at start, so someone paying alone is not distracted by it. */
+  const [splitOpen, setSplitOpen] = useState(false)
   const [shareNote, setShareNote] = useState('')
   /** Second currency to show the total in; '' means no conversion. */
   const [convertTo, setConvertTo] = useState<Currency | ''>('')
@@ -52,7 +53,7 @@ function App() {
     setTip(DEFAULTS.tip)
     setCurrency(DEFAULTS.currency)
     setPeople(DEFAULTS.people)
-    setSplitOpen(true)
+    setSplitOpen(false)
     setConvertTo('')
     setShareNote('')
   }

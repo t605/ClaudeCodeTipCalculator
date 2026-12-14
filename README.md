@@ -21,7 +21,7 @@ It is also a public practice target for web test automation: every control has a
 1. Enter the bill amount (comma or dot both work) and pick its currency.
 2. Enter the tip percentage. The tip amount and the total appear at once.
 3. Optional: in **Convert to**, choose a second currency to see the total in it.
-4. Optional: in **Are you splitting the bill?**, enter the number of people (1-5) to see each person's share.
+4. Optional: tap **Are you splitting the bill?** to open it and enter the number of people (1-5) to see each person's share.
 5. Tap **Share result** to send the summary, or **Clear all changes** to start again (empty bill, tip and number of people, USD).
 
 ### Install on your phone
@@ -110,7 +110,7 @@ Prefer these over text or CSS classes; they do not change when the design change
 Every field also has a visible label, so `getByLabel('Bill')`, `getByLabel('Total')` and `getByRole('button', { name: 'Clear all changes' })` work too. Invalid fields get `aria-invalid="true"`.
 
 ### Rules to test against
-- Defaults (also after "Clear all changes"): Bill, Tip and Number of people empty (their placeholders show `0.00`, `0` and `1`), USD, split open, no conversion. Every result shows `0.00`.
+- Defaults (also after "Clear all changes"): Bill, Tip and Number of people empty (their placeholders show `0.00`, `0` and `1`), USD, split section closed, no conversion. Every result shows `0.00`.
 - Example: bill `321.00`, tip `10`, 2 people gives tip `32.10`, total `353.10`, per person `16.05` and `176.55`.
 - Bill: letters and extra separators are removed while typing; empty counts as 0.
 - Tip: empty counts as 0%. `0` and `100` are valid; `100.01` and above show "Tip must be from 0 to 100%" and every result shows `—`.
@@ -137,6 +137,7 @@ test('converts the total to ILS', async ({ page }) => {
   await page.goto('http://localhost:5173')
   await page.getByTestId('bill-input').fill('321.00')
   await page.getByTestId('tip-input').fill('10')
+  await page.getByTestId('split-toggle').click() // the split section starts closed
   await page.getByTestId('people-input').fill('2')
   await page.getByTestId('convert-select').selectOption('ILS')
   await expect(page.getByTestId('rates-note')).toHaveAttribute('data-status', 'ready')
