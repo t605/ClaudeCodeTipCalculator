@@ -1,43 +1,78 @@
 # Tip Calculator
 
-Live: https://t605.github.io/TipCalculator/
+A mobile-first web app that works out the tip, the total and each person's share of a restaurant bill, and can show the total in a second currency.
+It is also a public practice target for web test automation: every control has a stable test id, and the rules below say exactly what the app should do.
 
-Enter a bill and a tip percentage; the tip amount, total and per-person share update as you type.
+**Live demo:** https://t605.github.io/TipCalculator/
+**Current version:** 1.0.0 (see [CHANGELOG.md](CHANGELOG.md))
 
-## Run
-1. Install Node.js from https://nodejs.org (open a new terminal afterwards).
-2. In this folder:
+## Features
+- **Instant results:** tip amount, total, tip per person and total per person update as you type.
+- **Free tip percentage** from 0 to 100%, because usual tips differ by country.
+- **Bill splitting** between 1 and 5 people.
+- **Eight currencies** (USD by default; EUR, GBP, ILS, PLN, CZK, HUF, CHF), each written the way it usually is: `1,234.50` USD, `1.234,50` EUR, `1 234,50` PLN, `1'234.50` CHF, `1 235` HUF.
+- **Currency conversion:** show the total in a second currency, with the exchange rate and its date. Works offline with the last saved rates.
+- **Clear validation:** out-of-range input is marked with an error message and the results show "—" instead of a wrong number.
+- **Share result** through the phone's share sheet, or copied to the clipboard on desktop.
+- **Installable app (PWA)** with a Dark SaaS Glass design, made for phone screens 360-430 px wide.
+- **Private by design:** no account, no tracking; nothing is stored except the day's exchange rates.
+
+## How to use
+1. Enter the bill amount (comma or dot both work) and pick its currency.
+2. Enter the tip percentage. The tip amount and the total appear at once.
+3. Optional: in **Convert to**, choose a second currency to see the total in it.
+4. Optional: in **Are you splitting the bill?**, enter the number of people (1-5) to see each person's share.
+5. Tap **Share result** to send the summary, or **Clear all changes** to start again (321.00 USD, 10%, 2 people).
+
+### Install on your phone
+- Android (Chrome, Edge, Samsung Internet): open the live demo, then menu > **Install app** or **Add to Home screen**.
+- iPhone (Safari): open the live demo, then **Share** > **Add to Home Screen**.
+
+## Exchange rates
+Rates come from [Frankfurter](https://frankfurter.dev), a free API with European Central Bank reference rates (no key needed). The app sends one request only when conversion is switched on, at most once a day, and keeps the answer in the browser's localStorage. Offline, it uses the last saved rates and says so; with nothing saved, it shows an error and a **Try again** button. ECB rates are published once per working day, so they are reference rates, not the rate a bank or card will charge.
+
+## Tech stack
+- [React 19](https://react.dev) + [TypeScript](https://www.typescriptlang.org) on [Vite](https://vite.dev)
+- [vite-plugin-pwa](https://vite-pwa-org.netlify.app) for the installable app and offline support
+- [Vitest](https://vitest.dev) for unit tests
+- Plain CSS with variables; no UI or state library
+- GitHub Actions + GitHub Pages for deployment
+
+## Getting started
+Requirements: [Node.js](https://nodejs.org) 20 or newer (open a new terminal after installing it).
 
 ```
+git clone https://github.com/t605/TipCalculator.git
+cd TipCalculator
 npm install
 npm run dev
 ```
 
-3. Open http://localhost:5173.
+Then open http://localhost:5173.
 
-## Other commands
-- `npm test` - run unit tests
-- `npm run build` - type-check and build to `dist/`
+| Command | What it does |
+|---|---|
+| `npm run dev` | Start the development server |
+| `npm test` | Run the unit tests |
+| `npm run build` | Type-check and build to `dist/` |
+| `npm run preview` | Serve the built app locally |
 
-## Features
-- Bill and Tip are editable (comma or dot decimals); Tip amount and Total are calculated.
-- Tip is a free field from 0 to 100%, because tips differ by country. Above 100% an error appears and the results show "—".
-- Currency selector (USD by default; EUR, GBP, ILS, PLN, CZK, HUF, CHF). Amounts are written the way each currency usually is: `1,234.50` USD, `1.234,50` EUR, `1 234,50` PLN, `1'234.50` CHF, `1 235` HUF.
-- "Convert to": pick a second currency to see the total (and the total per person) in it, with the rate and its date. Rates come from [Frankfurter](https://frankfurter.dev) (European Central Bank rates, free, no key), downloaded at most once a day and saved in the browser. Offline, the last saved rates are used and marked "offline"; with nothing saved, an error and a "Try again" button appear.
-- Collapsible "Are you splitting the bill?" section: number of people (1-5) gives tip per person and total per person. 0 or more than 5 shows an error.
-- Footer buttons: Share result (system share sheet, or copies a summary; closing the share sheet is not an error), Clear all changes (back to defaults: 321.00 USD, 10%, 2 people).
-- Dark SaaS Glass design with the panda logo; made for phones (360-430 px wide) and works from 320 px.
+## Project structure
+```
+src/
+  calc.ts        tip, total and split calculation, input limits
+  money.ts       currencies and money format
+  rates.ts       exchange rates: download, saved copy, conversion
+  useRates.ts    React hook that loads the rates
+  App.tsx        the user interface
+  *.test.ts      unit tests
+test-data/
+  frankfurter-rates.json   sample rate response for UI tests
+.github/workflows/deploy.yml   test, build and deploy on every push to main
+```
 
-## Install as an app (PWA)
-Open the published site on your phone or PC, then:
-- Android / Chrome / Edge: menu > "Install app" (or "Add to Home screen").
-- iPhone: Safari > Share > "Add to Home Screen".
-
-## Publish on GitHub Pages
-1. Publish this folder as a public repository (GitHub Desktop: Publish repository).
-2. On GitHub: Settings > Pages > Source: "GitHub Actions".
-3. Every push to `main` runs tests, builds and deploys. The site is at
-   `https://<your-username>.github.io/<repository-name>/`.
+## Deployment
+Every push to `main` runs the unit tests, builds the app and publishes it to GitHub Pages (repository **Settings > Pages > Source: GitHub Actions**). The build uses relative paths, so it works under any repository name.
 
 ## Testing the web app
 
@@ -45,7 +80,7 @@ This app is a practice target for web test automation (Playwright, Selenium, Cyp
 
 ### Where to run the tests
 - Locally: `npm run dev`, then http://localhost:5173.
-- The published site on GitHub Pages (see "Publish on GitHub Pages" below).
+- The live site: https://t605.github.io/TipCalculator/
 
 ### Stable selectors (`data-testid`)
 Prefer these over text or CSS classes; they do not change when the design changes.
@@ -69,6 +104,7 @@ Prefer these over text or CSS classes; they do not change when the design change
 | `tip-per-person`, `total-per-person` | Per-person results |
 | `converted-per-person` | Total per person in the second currency |
 | `share-button`, `clear-button` | Footer buttons |
+| `app-version` | App version under the footer buttons, e.g. `Version 1.0.0` |
 | `share-note` | Short message after Share ("Copied to clipboard", "Could not share", "Fix the highlighted field first") |
 
 Every field also has a visible label, so `getByLabel('Bill')`, `getByLabel('Total')` and `getByRole('button', { name: 'Clear all changes' })` work too. Invalid fields get `aria-invalid="true"`.

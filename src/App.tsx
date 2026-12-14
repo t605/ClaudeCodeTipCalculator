@@ -304,6 +304,9 @@ function App() {
           <p className="note" data-testid="share-note" role="status">
             {shareNote}
           </p>
+          <p className="version" data-testid="app-version">
+            Version {__APP_VERSION__}
+          </p>
         </footer>
       </section>
     </main>

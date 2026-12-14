@@ -18,11 +18,15 @@ Main use is on a phone in a restaurant; nothing is saved and there is no export 
 
 - Web testing: every control and result has a `data-testid` (list in README "Testing the web app"). Keep them stable: do not rename or remove one without updating the README and telling the owner, because his UI tests depend on them. `rates-note` carries `data-status` (loading/ready/saved/error) so tests can wait on it. Sample Frankfurter answer for mocks: `test-data/frankfurter-rates.json` (a unit test checks the README numbers against it).
 
+## Versions
+Version lives in `package.json` and is shown in the app (`data-testid="app-version"`). Every release gets an entry in `CHANGELOG.md` and a GitHub release with the same notes. 1.0.0 = first public release (2026-12-14).
+
 ## Files
 - `src/calc.ts`, `src/calc.test.ts` - calculation, limits and tests
 - `src/money.ts`, `src/money.test.ts` - currencies and money format
 - `src/rates.ts`, `src/rates.test.ts` - exchange rates (Frankfurter), saved copy, conversion; `src/useRates.ts` - React hook
 - `src/App.tsx`, `src/App.css`, `src/index.css` - UI
+- `CHANGELOG.md` - release notes
 - `index.html`, `vite.config.ts`, `tsconfig.json`, `package.json`
 
 ## Running
