@@ -16,6 +16,8 @@ Main use is on a phone in a restaurant; nothing is saved and there is no export 
 - Phone first: made for screens 360-430 px wide (owner tests on Samsung Galaxy A56, also Xiaomi). Inputs 16 px+ so phones do not zoom, touch targets 44 px+, safe-area padding.
 - This is a Node project, so the Python `.bat` launcher / release-zip pattern from the shared CLAUDE.md does not apply.
 
+- Web testing: every control and result has a `data-testid` (list in README "Testing the web app"). Keep them stable: do not rename or remove one without updating the README and telling the owner, because his UI tests depend on them. `rates-note` carries `data-status` (loading/ready/saved/error) so tests can wait on it. Sample Frankfurter answer for mocks: `test-data/frankfurter-rates.json` (a unit test checks the README numbers against it).
+
 ## Files
 - `src/calc.ts`, `src/calc.test.ts` - calculation, limits and tests
 - `src/money.ts`, `src/money.test.ts` - currencies and money format
@@ -28,7 +30,7 @@ Needs Node.js (nodejs.org). `npm install`, then `npm run dev` (http://localhost:
 A terminal opened before Node was installed will not find `npm`; open a new one.
 
 ## Testing
-`npm test` (Vitest), `npx tsc -b`, `npx vite build`. The UI was checked by hand in a browser at 375px and desktop width in light and dark mode; not tested on a real phone.
+The owner writes the UI tests himself; do not add an e2e suite unless he asks. `npm test` (Vitest), `npx tsc -b`, `npx vite build`. The UI was checked by hand in a browser at 375px and desktop width in light and dark mode; not tested on a real phone.
 
 ## Publishing
 - Installable PWA via `vite-plugin-pwa` (manifest + service worker generated at build). `base: './'` in `vite.config.ts` so it works under a GitHub Pages sub-path.

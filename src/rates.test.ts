@@ -13,6 +13,7 @@ import {
   todayISO,
   type Rates,
 } from './rates'
+import sampleFile from '../test-data/frankfurter-rates.json'
 
 /** A Frankfurter-style answer: one row per currency. */
 const SAMPLE = [
@@ -136,5 +137,15 @@ describe('loadRates', () => {
     expect((await loadRates(fakeFetch([]), DAY, memoryStorage())).error).toBe(
       'The exchange-rate service sent no usable rates.',
     )
+  })
+})
+
+describe('test-data/frankfurter-rates.json', () => {
+  it('is a valid answer and gives the numbers the README promises', () => {
+    const rates = parseRatesResponse(sampleFile)!
+    expect(rates).not.toBeNull()
+    expect(formatRate(rateBetween('USD', 'ILS', rates), 'ILS')).toBe('3.2000')
+    expect(convert(353.1, 'USD', 'ILS', rates)).toBeCloseTo(1129.92, 6)
+    expect(convert(176.55, 'USD', 'ILS', rates)).toBeCloseTo(564.96, 6)
   })
 })
