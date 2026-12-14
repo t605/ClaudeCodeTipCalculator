@@ -157,7 +157,20 @@
   outline: 0;
 }
 
-.unit-select option {
+.convert-select {
+  flex: 1;
+  min-height: 48px;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 1rem;
+  cursor: pointer;
+}
+
+.unit-select option,
+.convert-select option {
   color: var(--text);
   background: var(--surface);
 }
@@ -268,4 +281,30 @@
   text-align: center;
   font-size: 0.85rem;
   color: var(--soft);
+}
+
+.convert-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.rates-note {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.retry {
+  align-self: flex-start;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--elevated);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
 }

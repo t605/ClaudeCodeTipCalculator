@@ -10,6 +10,8 @@ import {
   tipError,
 } from './calc'
 import { CURRENCIES, type Currency, DEFAULT_CURRENCY, formatMoney, isCurrency } from './money'
+import { convert, formatRate, rateBetween } from './rates'
+import { useRates } from './useRates'
 import logo from './assets/logo.png'
 import './App.css'
 
@@ -25,11 +27,24 @@ function App() {
   const [people, setPeople] = useState(DEFAULTS.people)
   const [splitOpen, setSplitOpen] = useState(true)
   const [shareNote, setShareNote] = useState('')
+  /** Second currency to show the total in; '' means no conversion. */
+  const [convertTo, setConvertTo] = useState<Currency | ''>('')
+  const rates = useRates(convertTo !== '')
 
   const tipProblem = tipError(tip)
   const peopleProblem = peopleError(people)
   const result = calculate(bill, tip, people)
   const show = (value: number | undefined) => (value === undefined ? NO_VALUE : formatMoney(value, currency))
+  const showConverted = (value: number | undefined) =>
+    value === undefined || convertTo === '' || !rates.rates
+      ? NO_VALUE
+      : formatMoney(convert(value, currency, convertTo, rates.rates), convertTo)
+
+  const changeCurrency = (next: Currency) => {
+    setCurrency(next)
+    // Converting into the same currency means nothing, so switch conversion off.
+    if (next === convertTo) setConvertTo('')
+  }
 
   const reset = () => {
     setBill(DEFAULTS.bill)
@@ -37,6 +52,7 @@ function App() {
     setCurrency(DEFAULTS.currency)
     setPeople(DEFAULTS.people)
     setSplitOpen(true)
+    setConvertTo('')
     setShareNote('')
   }
 
@@ -53,7 +69,11 @@ function App() {
     const text =
       `Bill ${bill || '0'} ${currency}, tip ${tip || '0'}%: tip ${formatMoney(result.tipAmount, currency)}, ` +
       `total ${formatMoney(result.total, currency)} ${currency}. ` +
-      `Split between ${parsePeople(people)}: ${formatMoney(result.totalPerPerson, currency)} ${currency} each.`
+      `Split between ${parsePeople(people)}: ${formatMoney(result.totalPerPerson, currency)} ${currency} each.` +
+      (convertTo !== '' && rates.rates
+        ? ` In ${convertTo}: total ${showConverted(result.total)}, ` +
+          `${showConverted(result.totalPerPerson)} each (rates of ${rates.rates.date}).`
+        : '')
     try {
       if (navigator.share) {
         await navigator.share({ title: 'Tip calculator', text })
@@ -72,28 +92,28 @@ function App() {
     <main className="page">
       <section className="card" aria-label="Tip calculator">
         <header className="header">
-          <span className="logo" aria-hidden="true">
+          <span className="logo" data-testid="logo" aria-hidden="true">
             <img src={logo} width={93} height={66} alt="" />
           </span>
-          <h1 className="title">Tip Calculator</h1>
+          <h1 className="title" data-testid="app-title">Tip Calculator</h1>
         </header>
 
         <div className="field">
           <label htmlFor="bill">Bill</label>
           <div className="input">
             <input
-              id="bill"
+              id="bill" data-testid="bill-input"
               inputMode="decimal"
               placeholder="0.00"
               value={bill}
               onChange={(e) => setBill(sanitizeDecimal(e.target.value))}
             />
             <select
-              aria-label="Currency"
+              aria-label="Currency" data-testid="currency-select"
               className="unit-select"
               value={currency}
               onChange={(e) => {
-                if (isCurrency(e.target.value)) setCurrency(e.target.value)
+                if (isCurrency(e.target.value)) changeCurrency(e.target.value)
               }}
             >
               {CURRENCIES.map((c) => (
@@ -108,7 +128,8 @@ function App() {
           <div className={'input' + (tipProblem ? ' invalid' : '')}>
             <input
               id="tip"
-              inputMode="decimal"
+              data-testid="tip-input"
+               inputMode="decimal"
               placeholder="0"
               maxLength={6}
               value={tip}
@@ -119,7 +140,7 @@ function App() {
             <span className="unit">%</span>
           </div>
           {tipProblem && (
-            <p id="tip-error" className="error" role="alert">
+            <p id="tip-error" data-testid="tip-error" className="error" role="alert">
               {tipProblem}
             </p>
           )}
@@ -128,7 +149,7 @@ function App() {
         <div className="field">
           <label htmlFor="tip-amount">Tip amount</label>
           <div className="input readonly">
-            <output id="tip-amount">{show(result?.tipAmount)}</output>
+            <output id="tip-amount" data-testid="tip-amount">{show(result?.tipAmount)}</output>
             <span className="unit">{currency}</span>
           </div>
         </div>
@@ -136,15 +157,61 @@ function App() {
         <div className="field">
           <label htmlFor="total">Total</label>
           <div className="input readonly total">
-            <output id="total">{show(result?.total)}</output>
+            <output id="total" data-testid="total">{show(result?.total)}</output>
             <span className="unit">{currency}</span>
           </div>
         </div>
 
+        <div className="field">
+          <label htmlFor="convert-to">Convert to</label>
+          <div className="input">
+            <select
+              id="convert-to" data-testid="convert-select"
+              className="convert-select"
+              value={convertTo}
+              onChange={(e) => setConvertTo(isCurrency(e.target.value) ? e.target.value : '')}
+            >
+              <option value="">No conversion</option>
+              {CURRENCIES.filter((c) => c !== currency).map((c) => (
+                <option key={c}>{c}</option>
+              ))}
+            </select>
+          </div>
+        </div>
+
+        {convertTo !== '' && (
+          <div className="convert-body">
+            <div className="field">
+              <label htmlFor="converted-total">Total in {convertTo}</label>
+              <div className="input readonly total">
+                <output id="converted-total" data-testid="converted-total">{showConverted(result?.total)}</output>
+                <span className="unit">{convertTo}</span>
+              </div>
+            </div>
+            <p data-testid="rates-note" className={'rates-note' + (rates.status === 'error' ? ' error' : '')} role="status" data-status={rates.status}>
+              {rates.status === 'loading' && 'Loading exchange rates…'}
+              {(rates.status === 'ready' || rates.status === 'saved') && rates.rates && (
+                <>
+                  1 {currency} = {formatRate(rateBetween(currency, convertTo, rates.rates), convertTo)} {convertTo}
+                  {' · '}
+                  {rates.status === 'saved' ? 'offline, saved rates of ' : 'rates of '}
+                  {rates.rates.date} (Frankfurter)
+                </>
+              )}
+              {rates.status === 'error' && 'Exchange rates are unavailable. Check the internet connection.'}
+            </p>
+            {rates.status === 'error' && (
+              <button type="button" className="retry" data-testid="rates-retry" onClick={rates.retry}>
+                Try again
+              </button>
+            )}
+          </div>
+        )}
+
         <div className="split">
           <button
             type="button"
-            className="split-toggle"
+            className="split-toggle" data-testid="split-toggle"
             aria-expanded={splitOpen}
             aria-controls="split-body"
             onClick={() => setSplitOpen((o) => !o)}
@@ -167,12 +234,13 @@ function App() {
           </button>
 
           {splitOpen && (
-            <div id="split-body" className="split-body">
+            <div id="split-body" data-testid="split-body" className="split-body">
               <div className="field">
                 <label htmlFor="people">Number of people (1–{MAX_PEOPLE})</label>
                 <div className={'input' + (peopleProblem ? ' invalid' : '')}>
                   <input
                     id="people"
+                    data-testid="people-input"
                     inputMode="numeric"
                     maxLength={2}
                     placeholder="1"
@@ -183,7 +251,7 @@ function App() {
                   />
                 </div>
                 {peopleProblem && (
-                  <p id="people-error" className="error" role="alert">
+                  <p id="people-error" data-testid="people-error" className="error" role="alert">
                     {peopleProblem}
                   </p>
                 )}
@@ -192,7 +260,7 @@ function App() {
               <div className="field">
                 <label htmlFor="tip-per-person">Tip per person</label>
                 <div className="input readonly">
-                  <output id="tip-per-person">{show(result?.tipPerPerson)}</output>
+                  <output id="tip-per-person" data-testid="tip-per-person">{show(result?.tipPerPerson)}</output>
                   <span className="unit">{currency}</span>
                 </div>
               </div>
@@ -200,16 +268,26 @@ function App() {
               <div className="field">
                 <label htmlFor="total-per-person">Total per person</label>
                 <div className="input readonly total">
-                  <output id="total-per-person">{show(result?.totalPerPerson)}</output>
+                  <output id="total-per-person" data-testid="total-per-person">{show(result?.totalPerPerson)}</output>
                   <span className="unit">{currency}</span>
                 </div>
               </div>
+
+              {convertTo !== '' && (
+                <div className="field">
+                  <label htmlFor="converted-per-person">Total per person in {convertTo}</label>
+                  <div className="input readonly total">
+                    <output id="converted-per-person" data-testid="converted-per-person">{showConverted(result?.totalPerPerson)}</output>
+                    <span className="unit">{convertTo}</span>
+                  </div>
+                </div>
+              )}
             </div>
           )}
         </div>
 
         <footer className="actions">
-          <button type="button" className="action share" onClick={share}>
+          <button type="button" className="action share" data-testid="share-button" onClick={share}>
             <span className="share-icon" aria-hidden="true">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
                 <circle cx="18" cy="5" r="3" />
@@ -220,10 +298,10 @@ function App() {
             </span>
             Share result
           </button>
-          <button type="button" className="action" onClick={reset}>
+          <button type="button" className="action" onClick={reset} data-testid="clear-button">
             Clear all changes
           </button>
-          <p className="note" role="status">
+          <p className="note" data-testid="share-note" role="status">
             {shareNote}
           </p>
         </footer>

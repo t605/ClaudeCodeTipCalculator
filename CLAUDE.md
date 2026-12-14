@@ -1,12 +1,14 @@
-# CLAUDE.md - Claude Code Tip Calculator
+# CLAUDE.md - Tip Calculator
 
 ## What it is
 A small web app (Vite + React + TypeScript) that calculates tip amount, total and per-person share from a bill and a tip percentage. Layout follows the owner's screenshot: one card with Bill, Tip, Tip amount, Total. Extras: currency select (USD by default), a free tip field (no presets: tips differ by country), collapsible split section (1-5 people, tip per person, total per person), footer buttons Share result / Clear all changes (back to defaults). Dark SaaS Glass design (dark only), the owner's panda logo in the header.
+Optional currency conversion: "Convert to" a second currency shows the total and the total per person in it, with the rate and its date.
 Main use is on a phone in a restaurant; nothing is saved and there is no export (owner's decision, 2026-12-14). Being reworked as a second web-testing portfolio app.
 
 ## Decisions (do not "correct")
 - Calculation logic lives in `src/calc.ts` (pure, unit-tested); the UI only calls it.
 - Money is written per currency with a fixed table in `src/money.ts` (USD `1,234.50`, EUR `1.234,50`, PLN `1 234,50`, CHF `1'234.50`, HUF no decimals), never from the browser's language, so every device shows the same text. Input accepts comma or dot and strips other characters. (Replaced the old "always comma, two decimals" rule on 2026-12-14 at the owner's request.)
+- Exchange rates: Frankfurter `/v2/rates?base=EUR&quotes=...` (free, no key), same approach as Expense Tracker: one request, every pair through the euro. Downloaded only when conversion is switched on, at most once a day, saved in localStorage `tip-calculator:rates`. Offline: older saved rates are used and the note says so; nothing saved: an error and a "Try again" button. The only thing saved in the browser is this rate copy.
 - Limits: tip 0-100%, people 1-5 (empty counts as 0% / 1 person). Out of range shows an error under the field and "—" in the result boxes.
 - Tip amount and Total are read-only outputs, never editable.
 - No UI library and no state library: plain React state and plain CSS with variables.
@@ -14,9 +16,12 @@ Main use is on a phone in a restaurant; nothing is saved and there is no export 
 - Phone first: made for screens 360-430 px wide (owner tests on Samsung Galaxy A56, also Xiaomi). Inputs 16 px+ so phones do not zoom, touch targets 44 px+, safe-area padding.
 - This is a Node project, so the Python `.bat` launcher / release-zip pattern from the shared CLAUDE.md does not apply.
 
+- Web testing: every control and result has a `data-testid` (list in README "Testing the web app"). Keep them stable: do not rename or remove one without updating the README and telling the owner, because his UI tests depend on them. `rates-note` carries `data-status` (loading/ready/saved/error) so tests can wait on it. Sample Frankfurter answer for mocks: `test-data/frankfurter-rates.json` (a unit test checks the README numbers against it).
+
 ## Files
 - `src/calc.ts`, `src/calc.test.ts` - calculation, limits and tests
 - `src/money.ts`, `src/money.test.ts` - currencies and money format
+- `src/rates.ts`, `src/rates.test.ts` - exchange rates (Frankfurter), saved copy, conversion; `src/useRates.ts` - React hook
 - `src/App.tsx`, `src/App.css`, `src/index.css` - UI
 - `index.html`, `vite.config.ts`, `tsconfig.json`, `package.json`
 
@@ -25,7 +30,7 @@ Needs Node.js (nodejs.org). `npm install`, then `npm run dev` (http://localhost:
 A terminal opened before Node was installed will not find `npm`; open a new one.
 
 ## Testing
-`npm test` (Vitest), `npx tsc -b`, `npx vite build`. The UI was checked by hand in a browser at 375px and desktop width in light and dark mode; not tested on a real phone.
+The owner writes the UI tests himself; do not add an e2e suite unless he asks. `npm test` (Vitest), `npx tsc -b`, `npx vite build`. The UI was checked by hand in a browser at 375px and desktop width in light and dark mode; not tested on a real phone.
 
 ## Publishing
 - Installable PWA via `vite-plugin-pwa` (manifest + service worker generated at build). `base: './'` in `vite.config.ts` so it works under a GitHub Pages sub-path.
