@@ -1,4 +1,4 @@
-# CLAUDE.md - Claude Code Tip Calculator
+# CLAUDE.md - Tip Calculator
 
 ## What it is
 A small web app (Vite + React + TypeScript) that calculates tip amount, total and per-person share from a bill and a tip percentage. Layout follows the owner's screenshot: one card with Bill, Tip, Tip amount, Total. Extras: currency select (USD by default), a free tip field (no presets: tips differ by country), collapsible split section (1-5 people, tip per person, total per person), footer buttons Share result / Clear all changes (back to defaults). Dark SaaS Glass design (dark only), the owner's panda logo in the header.

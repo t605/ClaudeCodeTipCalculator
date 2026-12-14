@@ -1,4 +1,6 @@
-# Claude Code Tip Calculator
+# Tip Calculator
+
+Live: https://t605.github.io/TipCalculator/
 
 Enter a bill and a tip percentage; the tip amount, total and per-person share update as you type.
 

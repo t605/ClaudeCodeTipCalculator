@@ -12,7 +12,7 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.png', 'apple-touch-icon.png'],
       manifest: {
-        name: 'Claude Code Tip Calculator',
+        name: 'Tip Calculator',
         short_name: 'Tip Calculator',
         description: 'Calculate tip, total and per-person share when splitting a bill.',
         theme_color: '#0b1020',
