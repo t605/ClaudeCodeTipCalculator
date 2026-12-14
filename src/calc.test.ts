@@ -45,6 +45,12 @@ describe('calculate', () => {
   it('treats an empty number of people as one', () => {
     expect(calculate('100', '0', '')!.totalPerPerson).toBe(100)
   })
+  it('shows zeros for the starting state (empty bill and tip, 2 people)', () => {
+    const r = calculate('', '', '2')!
+    for (const value of [r.tipAmount, r.total, r.tipPerPerson, r.totalPerPerson]) {
+      expect(formatMoney(value, 'USD')).toBe('0.00')
+    }
+  })
   it('treats an empty tip as 0%', () => {
     expect(calculate('100', '', '1')!.total).toBe(100)
   })

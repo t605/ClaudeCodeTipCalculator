@@ -15,7 +15,8 @@ import { useRates } from './useRates'
 import logo from './assets/logo.png'
 import './App.css'
 
-const DEFAULTS = { bill: '321.00', tip: '10', currency: DEFAULT_CURRENCY as Currency, people: '2' }
+/** Bill and Tip start empty (shown as the 0.00 and 0 placeholders), so nothing has to be erased first. */
+const DEFAULTS = { bill: '', tip: '', currency: DEFAULT_CURRENCY as Currency, people: '2' }
 
 /** Shown in a result box while the tip or the number of people is out of range. */
 const NO_VALUE = '—'
