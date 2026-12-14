@@ -1,11 +1,14 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
+import pkg from './package.json'
 
 // base './' keeps asset paths relative, so the build works on GitHub Pages
 // under /<repo-name>/ as well as at a domain root.
 export default defineConfig({
   base: './',
+  // App version from package.json, shown under the footer buttons.
+  define: { __APP_VERSION__: JSON.stringify(pkg.version) },
   plugins: [
     react(),
     VitePWA({
