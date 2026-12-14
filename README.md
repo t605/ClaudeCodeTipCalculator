@@ -19,10 +19,11 @@ npm run dev
 
 ## Features
 - Bill and Tip are editable (comma or dot decimals); Tip amount and Total are calculated.
-- Currency selector (PLN, EUR, USD, GBP, HUF, ILS, CZK, CHF), tip presets (5/10/15/20%).
-- Collapsible "Are you splitting the bill?" section: number of people (1-99) gives tip per person and total per person.
-- Footer buttons: Share result (system share sheet, or copies a summary), Reload calculator (reloads the page), Clear all changes (back to defaults: 321,00 PLN, 10%, 2 people).
-- Dark mode; works from 320px wide.
+- Tip is a free field from 0 to 100%, because tips differ by country. Above 100% an error appears and the results show "—".
+- Currency selector (USD by default; EUR, GBP, ILS, PLN, CZK, HUF, CHF). Amounts are written the way each currency usually is: `1,234.50` USD, `1.234,50` EUR, `1 234,50` PLN, `1'234.50` CHF, `1 235` HUF.
+- Collapsible "Are you splitting the bill?" section: number of people (1-5) gives tip per person and total per person. 0 or more than 5 shows an error.
+- Footer buttons: Share result (system share sheet, or copies a summary; closing the share sheet is not an error), Clear all changes (back to defaults: 321.00 USD, 10%, 2 people).
+- Dark SaaS Glass design with the panda logo; made for phones (360-430 px wide) and works from 320 px.
 
 ## Install as an app (PWA)
 Open the published site on your phone or PC, then:
