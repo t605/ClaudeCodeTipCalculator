@@ -2,6 +2,17 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). The site has its own changelog in the repository root.
 
+## [0.9.0] - 2026-12-19
+
+Stage 8 of the plan: exchange rates.
+
+### Added
+- `GET /v1/rates?base=USD&quotes=ILS,EUR`: today's Frankfurter rates between the API's own switched-on currencies, each with its own date. Without `quotes`, every switched-on currency except the base. 400 for a missing or badly written code, 422 `CURRENCY_UNKNOWN` or `CURRENCY_DISABLED` for a code not in the list, 503 `UPSTREAM_UNAVAILABLE` when Frankfurter is down.
+- Rates are kept for 1 hour; the `X-Cache` header says `HIT` or `MISS`. Only the rates not in the cache are asked from Frankfurter, and a failed answer is not kept.
+
+### Changed
+- `POST /v1/calculate` with `convertTo` uses the same 1-hour cache.
+
 ## [0.8.0] - 2026-12-19
 
 Documentation (stage 10 of the plan, done right after stage 7).

@@ -1,6 +1,7 @@
 // Stage 3: POST /v1/calculate. Same numbers as the site's own tests and as Postman folder 5.4.
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createApp } from '../src/app'
+import { clearRateCache } from '../src/lib/frankfurter'
 
 const app = createApp()
 const env = { COMMIT_SHA: 'test', FRANKFURTER_URL: 'https://rates.example/v2' }
@@ -16,6 +17,7 @@ const post = async (body: unknown, headers: Record<string, string> = {}): Promis
 
 const ok = { bill: 321, tipPercent: 10, people: 2, currency: 'USD' }
 
+beforeEach(() => clearRateCache())
 afterEach(() => vi.unstubAllGlobals())
 
 describe('POST /v1/calculate: right answers', () => {

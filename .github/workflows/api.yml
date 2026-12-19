@@ -87,6 +87,8 @@ jobs:
           curl -fsS "$API_URL/v1/currencies" | tee currencies.json
           grep -q '"total":' currencies.json
           curl -fsS -o /dev/null "$API_URL/v1/docs"
+          # Rates depend on Frankfurter, so a failure here is a warning, not a failed deploy.
+          if curl -fsS "$API_URL/v1/rates?base=USD&quotes=EUR" | tee rates.json | grep -q '"quote":"EUR"'; then echo; else echo "::warning::GET /v1/rates did not answer with a rate (Frankfurter may be down)"; fi
           curl -fsS "$API_URL/v1/version" | tee version.json
           grep -q "\"commit\":\"${GITHUB_SHA}\"" version.json
           echo "### API deployed" >> "$GITHUB_STEP_SUMMARY"
