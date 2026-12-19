@@ -41,7 +41,7 @@ export function moneyFormat(currency: Currency): MoneyFormat {
 }
 
 /** 503 DB_UNAVAILABLE for any database failure; the details go to the log only. */
-async function query<T>(work: () => Promise<T>): Promise<T> {
+export async function query<T>(work: () => Promise<T>): Promise<T> {
   try {
     return await work()
   } catch (err) {

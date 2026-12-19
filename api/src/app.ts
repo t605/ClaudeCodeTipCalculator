@@ -12,6 +12,7 @@ import { authRoutes } from './routes/auth'
 import { billRoutes } from './routes/bills'
 import { docsRoutes } from './routes/docs'
 import { rateRoutes } from './routes/rates'
+import { adminRoutes } from './routes/admin'
 import { databaseAnswers } from './lib/currencies'
 
 export const API_VERSION: string = pkg.version
@@ -58,6 +59,7 @@ export function createApp() {
   app.route('/', authRoutes)
   app.route('/', billRoutes)
   app.route('/', rateRoutes)
+  app.route('/', adminRoutes)
   app.route('/', docsRoutes)
 
   app.notFound((c) => problem(c, 404, 'ROUTE_NOT_FOUND', 'Not found', `There is no ${new URL(c.req.url).pathname}`))

@@ -1,4 +1,4 @@
-// Stage 8: GET /v1/rates and the 1-hour rate cache. Frankfurter is replaced by a stub.
+// Stage 8: GET /v1/rates and the 1-hour rate cache. Matches Postman folder 5.7 Rates; Frankfurter is replaced by a stub.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createApp } from '../src/app'
 import { clearRateCache, fetchRates, RATE_CACHE_SECONDS } from '../src/lib/frankfurter'
