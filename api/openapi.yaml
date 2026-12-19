@@ -7,7 +7,7 @@ info:
     Stage 1: service endpoints and the common error format. Currencies, calculation and saved
     bills are added in later stages (see api/README.md).
 servers:
-  - url: https://tip-calculator-api.t605.workers.dev/v1
+  - url: https://tip-calculator-api.yeruhi.workers.dev/v1
     description: Live (subdomain may differ)
   - url: http://localhost:8787/v1
     description: Local (npx wrangler dev)
