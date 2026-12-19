@@ -35,7 +35,7 @@ npm run lint:openapi
 | Method | Path | Answer |
 |---|---|---|
 | GET | `/v1/health` | 200 `{ "status": "ok", "db": "ok" }` |
-| GET | `/v1/version` | 200 `{ "version": "0.10.0", "commit": "..." }` |
+| GET | `/v1/version` | 200 `{ "version": "1.0.0", "commit": "..." }` |
 | GET | `/v1/docs` | the documentation page |
 | GET | `/v1/openapi.yaml` | the OpenAPI 3.1 description |
 | POST | `/v1/auth/token` | 200 `{ "token": "...", "tokenType": "Bearer", "expiresIn": 3600, "role": "admin" }`; 401 `BAD_CREDENTIALS` |

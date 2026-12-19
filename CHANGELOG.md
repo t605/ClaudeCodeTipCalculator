@@ -3,6 +3,11 @@
 All notable changes to Tip Calculator are listed here.
 Versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Changed
+- README: a Testing section with every kind of test in the project (Playwright UI tests, Postman and Newman, unit tests, k6, Jira and AIO Tests), where each runs and where its report is, and a badge for each workflow. The site itself has not changed.
+
 ## [1.1.0] - 2026-12-19
 
 The site now uses its own API (stage 9a of the API plan).

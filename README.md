@@ -1,6 +1,6 @@
 # Tip Calculator
 
-[![API tests](https://github.com/t605/TipCalculator/actions/workflows/api-tests.yml/badge.svg)](https://github.com/t605/TipCalculator/actions/workflows/api-tests.yml) [![UI tests](https://github.com/t605/TipCalculator/actions/workflows/ui-tests.yml/badge.svg)](https://github.com/t605/TipCalculator/actions/workflows/ui-tests.yml) [![Deploy](https://github.com/t605/TipCalculator/actions/workflows/deploy.yml/badge.svg)](https://github.com/t605/TipCalculator/actions/workflows/deploy.yml)
+[![UI tests](https://github.com/t605/TipCalculator/actions/workflows/ui-tests.yml/badge.svg)](https://github.com/t605/TipCalculator/actions/workflows/ui-tests.yml) [![API tests](https://github.com/t605/TipCalculator/actions/workflows/api-tests.yml/badge.svg)](https://github.com/t605/TipCalculator/actions/workflows/api-tests.yml) [![API checks and deploy](https://github.com/t605/TipCalculator/actions/workflows/api.yml/badge.svg)](https://github.com/t605/TipCalculator/actions/workflows/api.yml) [![Load test](https://github.com/t605/TipCalculator/actions/workflows/load-test.yml/badge.svg)](https://github.com/t605/TipCalculator/actions/workflows/load-test.yml) [![Deploy](https://github.com/t605/TipCalculator/actions/workflows/deploy.yml/badge.svg)](https://github.com/t605/TipCalculator/actions/workflows/deploy.yml)
 
 A mobile-first web app that works out the tip, the total and each person's share of a restaurant bill, and can show the total in a second currency.
 It is also a public practice target for web test automation: every control has a stable test id, and the rules below say exactly what the app should do.
@@ -84,19 +84,39 @@ Every push to `main` runs the unit tests, builds the app and publishes it to Git
 
 ## API
 
-The whole Postman collection runs against the live API every night (Newman in GitHub Actions); the latest report is at [t605.github.io/TipCalculator/reports/postman/](https://t605.github.io/TipCalculator/reports/postman/). The collection itself is in [postman/](postman/). A light load test of the API with k6 (10 users for 1 minute, read-only, run by hand) is in [load/](load/).
+Tip Calculator also has its own REST API on Cloudflare Workers (version 1.0.0): tip calculation, currencies, exchange rates and saved bills, with GET, POST, PUT, PATCH and DELETE, token login with two roles, and a nightly reset of the test data. Documentation: [tip-calculator-api.yeruhi.workers.dev/v1/docs](https://tip-calculator-api.yeruhi.workers.dev/v1/docs). Code, error codes and how to run it: [api/README.md](api/README.md). How it is tested: see [Testing](#testing) below.
 
-Tip Calculator also has its own REST API on Cloudflare Workers: tip calculation, currencies and saved bills, with GET, POST, PUT, PATCH and DELETE. Documentation: [tip-calculator-api.yeruhi.workers.dev/v1/docs](https://tip-calculator-api.yeruhi.workers.dev/v1/docs). Code, error codes and how to run it: [api/README.md](api/README.md).
+## Testing
 
-## Testing the web app
+This project is also a portfolio of web and API testing: the app, its API and every kind of test below are built and run here, in GitHub Actions or by hand. The badges at the top show the latest result of each.
 
-This app is a practice target for web test automation (Playwright, Selenium, Cypress). The unit tests (`npm test`) cover the logic only; UI tests are written separately.
+| What | Tool | How it runs | Result |
+|---|---|---|---|
+| UI tests of the site | Playwright | Every night at 04:30 UTC, after every site deploy, when the tests change, by hand | [Latest report](https://t605.github.io/TipCalculator/reports/playwright/) |
+| API tests | Postman collection run by Newman | Every night at 04:00 UTC, after every API deploy, when the collection changes, by hand | [Latest report](https://t605.github.io/TipCalculator/reports/postman/) |
+| API unit tests | Vitest | On every push that changes the API, before the deploy | Workflow "API checks and deploy" |
+| Site unit tests | Vitest | On every push to `main`, before the deploy | Workflow "Deploy to GitHub Pages" |
+| Load test of the API | k6 | By hand only (10 users for 1 minute, read-only) | Artifact `k6-report` of each run |
+| Test cases and runs | Jira + AIO Tests | By hand, test cycles with reports attached | Jira space "Tip Calculator QA" (TC), on request |
+
+### UI tests (Playwright)
+The tests are in [e2e/](e2e/) and run in desktop Chrome and on a phone (Pixel 7): the calculation and splitting, input errors (tip above 100%, more than 5 people), Clear all changes, currency conversion, Share, and exchange rates with the server's answer replaced by fixed test data (`page.route()`), so the results are predictable and the error and offline states can be checked. How to install and run them: [e2e/README.md](e2e/README.md).
+
+### API tests (Postman and Newman)
+The collection in [postman/](postman/) checks the public Frankfurter exchange-rate API the site falls back to (folders 1-4) and every endpoint of the API (folder 5): health and version, calculation, login and roles, currencies (full CRUD), bills (full CRUD), exchange rates and the reset, with positive and negative checks (status codes, error codes, the shape of each answer). Each folder has a short description of what it checks. Passwords are never stored in the collection or the reports; GitHub keeps them as secrets. How to run it yourself: [postman/README.md](postman/README.md).
+
+### Load test (k6)
+[load/api-load.js](load/api-load.js) sends read-only requests to the live API from 10 virtual users for 1 minute and fails if more than 1% of requests fail or the 95th percentile is slower than 800 ms. It stays small on purpose, inside Cloudflare's free limits. How to run it on Windows or in Actions: [load/README.md](load/README.md).
+
+### Test management (Jira and AIO Tests)
+The test plan lives in its own Jira space with its own epic. Every case has an objective, test data, numbered steps and expected results, and is marked by how it is run: manual UI, Postman, Newman, Playwright or k6. Runs are recorded in AIO Tests cycles with the reports from this repository attached. The Jira space is private; access on request.
 
 ### First-time setup and common problems
 Installing Node.js, winget, Playwright, Newman and k6 on a new computer (once, before the first test run), and fixes for the usual errors: [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md).
 
-### Playwright in this repository
-The folder [e2e/](e2e/) has the Playwright UI tests, for desktop Chrome and a phone. How to install and run them: [e2e/README.md](e2e/README.md). They also run in GitHub Actions against the live site every night, after every site deploy and when the tests change; the latest report is at [t605.github.io/TipCalculator/reports/playwright/](https://t605.github.io/TipCalculator/reports/playwright/).
+## Testing the web app yourself
+
+The site is also open as a practice target for web test automation (Playwright, Selenium, Cypress). The rules and selectors below say exactly what it should do.
 
 ### Where to run the tests
 - Locally: `npm run dev`, then http://localhost:5173.

@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Tip Calculator API
-  version: 0.10.0
+  version: 1.0.0
   description: |
     REST API for Tip Calculator (https://t605.github.io/TipCalculator/) on Cloudflare Workers.
     Service endpoints, the common error format, the tip calculation, logging in, currencies
@@ -48,7 +48,7 @@ paths:
                 type: object
                 required: [version, commit]
                 properties:
-                  version: { type: string, pattern: '^\d+\.\d+\.\d+$', examples: ['0.10.0'] }
+                  version: { type: string, pattern: '^\d+\.\d+\.\d+$', examples: ['1.0.0'] }
                   commit: { type: string, examples: ['3150ef4', 'local'] }
         '405': { $ref: '#/components/responses/MethodNotAllowed' }
   /auth/token:
