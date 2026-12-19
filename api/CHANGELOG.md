@@ -2,6 +2,15 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). The site has its own changelog in the repository root.
 
+## [0.5.0] - 2026-12-19
+
+Stage 5 of the plan: logging in and roles.
+
+### Added
+- `POST /v1/auth/token`: `admin` (role admin) or `demo` (role user) logs in with a password and gets a JWT (HS256) for 1 hour. Wrong name or password gives 401 `BAD_CREDENTIALS`.
+- Role check for the write endpoints of the next stages: 401 `TOKEN_MISSING`, `TOKEN_INVALID`, `TOKEN_EXPIRED` (with `WWW-Authenticate: Bearer`) and 403 `FORBIDDEN_ROLE`.
+- Passwords and the signing key are Worker secrets (`ADMIN_PASSWORD`, `DEMO_PASSWORD`, `TOKEN_SECRET`) and are compared in constant time.
+
 ## [0.4.0] - 2026-12-19
 
 Stage 4 of the plan: the database and reading currencies.
