@@ -1,5 +1,7 @@
 # Tip Calculator
 
+[![API tests](https://github.com/t605/TipCalculator/actions/workflows/api-tests.yml/badge.svg)](https://github.com/t605/TipCalculator/actions/workflows/api-tests.yml) [![Deploy](https://github.com/t605/TipCalculator/actions/workflows/deploy.yml/badge.svg)](https://github.com/t605/TipCalculator/actions/workflows/deploy.yml)
+
 A mobile-first web app that works out the tip, the total and each person's share of a restaurant bill, and can show the total in a second currency.
 It is also a public practice target for web test automation: every control has a stable test id, and the rules below say exactly what the app should do.
 
@@ -81,6 +83,8 @@ test-data/
 Every push to `main` runs the unit tests, builds the app and publishes it to GitHub Pages (repository **Settings > Pages > Source: GitHub Actions**). The build uses relative paths, so it works under any repository name.
 
 ## API
+
+The whole Postman collection runs against the live API every night (Newman in GitHub Actions); the latest report is at [t605.github.io/TipCalculator/reports/postman/](https://t605.github.io/TipCalculator/reports/postman/). The collection itself is in [postman/](postman/).
 
 Tip Calculator also has its own REST API on Cloudflare Workers: tip calculation, currencies and saved bills, with GET, POST, PUT, PATCH and DELETE. Documentation: [tip-calculator-api.yeruhi.workers.dev/v1/docs](https://tip-calculator-api.yeruhi.workers.dev/v1/docs). Code, error codes and how to run it: [api/README.md](api/README.md).
 
