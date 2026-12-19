@@ -5,6 +5,8 @@ export interface Env {
   COMMIT_SHA: string
   /** Frankfurter address; empty means the public https://api.frankfurter.dev/v2. */
   FRANKFURTER_URL?: string
+  /** The D1 database (binding DB in wrangler.jsonc). */
+  DB?: D1Database
 }
 
 export type AppEnv = { Bindings: Env }

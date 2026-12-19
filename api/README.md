@@ -3,7 +3,7 @@
 REST API for [Tip Calculator](https://t605.github.io/TipCalculator/), built on Cloudflare Workers (free plan) with [Hono](https://hono.dev).
 It exists so the project can be tested end to end with Postman, Playwright and Jira: currencies, tip calculation and saved bills, with GET, POST, PUT, PATCH and DELETE.
 
-Status: **stage 3 of 13**: health, version, the common error format and the tip calculation, deployed to Cloudflare automatically.
+Status: **stage 4 of 13**: health, version, the common error format, the tip calculation and reading currencies from the database, deployed to Cloudflare automatically.
 
 Changing data will need a login (from stage 5), and its passwords are not published. Access for a review can be given on request. The full contract is the Postman collection "Tip Calculator", folder 5.
 
@@ -14,10 +14,11 @@ Needs Node.js 22 or newer.
 ```bash
 cd api
 npm install
+npx wrangler d1 migrations apply tip-calculator-db --local
 npx wrangler dev
 ```
 
-Then open http://localhost:8787/v1/health. It should show `{"status":"ok","db":"not-configured"}`.
+The second line creates the tables and the eight currencies in a local copy of the database (once, and again after a new migration). Then open http://localhost:8787/v1/health. It should show `{"status":"ok","db":"ok"}`.
 
 Tests and type check:
 
@@ -30,8 +31,10 @@ npm run typecheck
 
 | Method | Path | Answer |
 |---|---|---|
-| GET | `/v1/health` | 200 `{ "status": "ok", "db": "not-configured" }` |
-| GET | `/v1/version` | 200 `{ "version": "0.3.0", "commit": "..." }` |
+| GET | `/v1/health` | 200 `{ "status": "ok", "db": "ok" }` |
+| GET | `/v1/version` | 200 `{ "version": "0.4.0", "commit": "..." }` |
+| GET | `/v1/currencies` | 200 `{ "items": [...], "total": 8 }`; `?enabled=true` for switched-on ones only |
+| GET | `/v1/currencies/{code}` | 200 one currency; 404 `CURRENCY_NOT_FOUND`; 400 `CODE_FORMAT` for `usd` |
 | POST | `/v1/calculate` | 200 with the tip, total and share per person, see below |
 
 Full description: [openapi.yaml](openapi.yaml).
@@ -59,10 +62,14 @@ curl -X POST https://tip-calculator-api.yeruhi.workers.dev/v1/calculate \
 | `bill` | Number, more than 0 |
 | `tipPercent` | Number, 0 to 100 |
 | `people` | Whole number, 1 to 5 |
-| `currency` | One of USD, EUR, GBP, ILS, PLN, CZK, HUF, CHF |
+| `currency` | A switched-on currency from `GET /v1/currencies` (the eight site currencies to start with) |
 | `convertTo` | Optional, same list. Adds a `converted` block at today's [Frankfurter](https://frankfurter.dev) rate |
 
 Any other field is refused with 400 `FIELD_NOT_ALLOWED`. Amounts are rounded to cents; `formatted` writes them the way the site does (for example `11 500` for forints).
+
+## Database
+
+Cloudflare D1 (free plan), database `tip-calculator-db`. The tables come from the files in [migrations](migrations): `0001_init.sql` creates them, `0002_seed.sql` adds the eight site currencies with the same formats as `src/money.ts`. The deploy workflow applies new migrations before each deploy.
 
 ## Deploy
 
@@ -72,7 +79,7 @@ It needs two repository secrets (Settings > Secrets and variables > Actions):
 
 | Secret | Where it comes from |
 |---|---|
-| `CLOUDFLARE_API_TOKEN` | Cloudflare > My Profile > API Tokens > Create Token > template "Edit Cloudflare Workers" |
+| `CLOUDFLARE_API_TOKEN` | Cloudflare > My Profile > API Tokens > Create Token > template "Edit Cloudflare Workers", plus the permission Account > D1 > Edit |
 | `CLOUDFLARE_ACCOUNT_ID` | Cloudflare > Workers & Pages > Account details |
 
 Without them the deploy job is skipped with a warning, so the checks stay green. To deploy by hand after adding them: Actions > API checks and deploy > Run workflow.

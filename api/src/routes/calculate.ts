@@ -1,8 +1,10 @@
 // POST /v1/calculate: the same tip calculation as the site, from the shared src/calc.ts and src/money.ts.
+// Currencies and how they are written come from the database; without one, from src/money.ts.
 import { Hono } from 'hono'
 import { calculate, MAX_TIP_PERCENT, MIN_PEOPLE, MAX_PEOPLE, type TipResult } from '../../../src/calc'
-import { formatMoney, isCurrency, type Currency } from '../../../src/money'
+import { formatAmount, isCurrency, MONEY_FORMATS, type MoneyFormat } from '../../../src/money'
 import type { AppEnv } from '../env'
+import { findCurrency, moneyFormat } from '../lib/currencies'
 import { readJsonObject } from '../lib/body'
 import { fetchRate, DEFAULT_FRANKFURTER_URL } from '../lib/frankfurter'
 import { readCurrencyCode, readInteger, readNumber, rejectUnknownFields, throwIfIssues, type Issue } from '../lib/validate'
@@ -12,7 +14,7 @@ const FIELDS = ['bill', 'tipPercent', 'people', 'currency', 'convertTo'] as cons
 /** Amounts are sent rounded to cents; `formatted` shows them the way the site does. */
 const round2 = (n: number) => Math.round(n * 100) / 100
 
-function amounts(result: TipResult, currency: Currency) {
+function amounts(result: TipResult, format: MoneyFormat) {
   const rounded = {
     tipAmount: round2(result.tipAmount),
     total: round2(result.total),
@@ -22,10 +24,10 @@ function amounts(result: TipResult, currency: Currency) {
   return {
     ...rounded,
     formatted: {
-      tipAmount: formatMoney(result.tipAmount, currency),
-      total: formatMoney(result.total, currency),
-      tipPerPerson: formatMoney(result.tipPerPerson, currency),
-      totalPerPerson: formatMoney(result.totalPerPerson, currency),
+      tipAmount: formatAmount(result.tipAmount, format),
+      total: formatAmount(result.total, format),
+      tipPerPerson: formatAmount(result.tipPerPerson, format),
+      totalPerPerson: formatAmount(result.totalPerPerson, format),
     },
   }
 }
@@ -39,9 +41,22 @@ function scale(result: TipResult, rate: number): TipResult {
   }
 }
 
-function knownCurrency(code: string | undefined, field: string, issues: Issue[]): Currency | undefined {
+/** The currency's format, or an issue when the currency is unknown or switched off. */
+async function currencyFormat(db: D1Database | undefined, code: string | undefined, field: string, issues: Issue[]): Promise<MoneyFormat | undefined> {
   if (code === undefined) return undefined
-  if (isCurrency(code)) return code
+  if (db) {
+    const currency = await findCurrency(db, code)
+    if (!currency) {
+      issues.push({ field, code: 'CURRENCY_UNKNOWN', status: 422, message: `${code} is not one of the API's currencies` })
+      return undefined
+    }
+    if (!currency.enabled) {
+      issues.push({ field, code: 'CURRENCY_DISABLED', status: 422, message: `${code} is switched off` })
+      return undefined
+    }
+    return moneyFormat(currency)
+  }
+  if (isCurrency(code)) return MONEY_FORMATS[code]
   issues.push({ field, code: 'CURRENCY_UNKNOWN', status: 422, message: `${code} is not one of the API's currencies` })
   return undefined
 }
@@ -68,8 +83,9 @@ calculateRoutes.post('/v1/calculate', async (c) => {
   if (people !== undefined && (people < MIN_PEOPLE || people > MAX_PEOPLE)) {
     issues.push({ field: 'people', code: 'PEOPLE_OUT_OF_RANGE', status: 422, message: `people must be from ${MIN_PEOPLE} to ${MAX_PEOPLE}` })
   }
-  const currency = knownCurrency(currencyCode, 'currency', issues)
-  const convertTo = knownCurrency(convertToCode, 'convertTo', issues)
+  const db = c.env?.DB
+  const currencyFmt = await currencyFormat(db, currencyCode, 'currency', issues)
+  const convertToFmt = await currencyFormat(db, convertToCode, 'convertTo', issues)
 
   throwIfIssues(issues)
 
@@ -80,13 +96,13 @@ calculateRoutes.post('/v1/calculate', async (c) => {
     bill,
     tipPercent,
     people,
-    currency,
-    ...amounts(result, currency as Currency),
+    currency: currencyCode,
+    ...amounts(result, currencyFmt as MoneyFormat),
   }
 
-  if (convertTo) {
-    const { rate, date } = await fetchRate(currency as Currency, convertTo, c.env?.FRANKFURTER_URL || DEFAULT_FRANKFURTER_URL)
-    answer.converted = { currency: convertTo, rate, rateDate: date, ...amounts(scale(result, rate), convertTo) }
+  if (convertToCode && convertToFmt) {
+    const { rate, date } = await fetchRate(currencyCode as string, convertToCode, c.env?.FRANKFURTER_URL || DEFAULT_FRANKFURTER_URL)
+    answer.converted = { currency: convertToCode, rate, rateDate: date, ...amounts(scale(result, rate), convertToFmt) }
   }
 
   return c.json(answer)

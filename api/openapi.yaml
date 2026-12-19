@@ -1,11 +1,11 @@
 openapi: 3.1.0
 info:
   title: Tip Calculator API
-  version: 0.3.0
+  version: 0.4.0
   description: |
     REST API for Tip Calculator (https://t605.github.io/TipCalculator/) on Cloudflare Workers.
-    Service endpoints, the common error format and the tip calculation. Currencies and saved
-    bills are added in later stages (see api/README.md).
+    Service endpoints, the common error format, the tip calculation and reading currencies.
+    Changing currencies and saved bills are added in later stages (see api/README.md).
 servers:
   - url: https://tip-calculator-api.yeruhi.workers.dev/v1
     description: Live (subdomain may differ)
@@ -28,9 +28,10 @@ paths:
                   status: { type: string, const: ok }
                   db:
                     type: string
-                    description: ok once the database exists (stage 4); not-configured before that.
+                    description: ok when the database answers; not-configured when the Worker has none.
                     enum: [ok, not-configured]
         '405': { $ref: '#/components/responses/MethodNotAllowed' }
+        '503': { $ref: '#/components/responses/Problem' }
   /version:
     get:
       summary: Deployed version
@@ -44,9 +45,52 @@ paths:
                 type: object
                 required: [version, commit]
                 properties:
-                  version: { type: string, pattern: '^\d+\.\d+\.\d+$', examples: ['0.3.0'] }
+                  version: { type: string, pattern: '^\d+\.\d+\.\d+$', examples: ['0.4.0'] }
                   commit: { type: string, examples: ['3150ef4', 'local'] }
         '405': { $ref: '#/components/responses/MethodNotAllowed' }
+  /currencies:
+    get:
+      summary: List the currencies
+      operationId: listCurrencies
+      parameters:
+        - name: enabled
+          in: query
+          required: false
+          description: true for switched-on currencies only, false for switched-off ones only.
+          schema: { type: string, enum: ['true', 'false'] }
+      responses:
+        '200':
+          description: The currencies, sorted by code.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, total]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/Currency' } }
+                  total: { type: integer, examples: [8] }
+        '400': { $ref: '#/components/responses/Problem' }
+        '405': { $ref: '#/components/responses/MethodNotAllowed' }
+        '503': { $ref: '#/components/responses/Problem' }
+  /currencies/{code}:
+    get:
+      summary: One currency
+      operationId: getCurrency
+      parameters:
+        - name: code
+          in: path
+          required: true
+          schema: { $ref: '#/components/schemas/CurrencyCode' }
+      responses:
+        '200':
+          description: The currency.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Currency' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '405': { $ref: '#/components/responses/MethodNotAllowed' }
+        '503': { $ref: '#/components/responses/Problem' }
   /calculate:
     post:
       summary: Calculate the tip, the total and the share per person
@@ -109,8 +153,19 @@ components:
     CurrencyCode:
       type: string
       pattern: '^[A-Z]{3}$'
-      description: One of USD, EUR, GBP, ILS, PLN, CZK, HUF, CHF (from stage 4, the currencies in the database).
+      description: 3 capital letters. For a calculation it must be a switched-on currency from GET /currencies.
       examples: [USD]
+    Currency:
+      type: object
+      required: [code, name, decimals, decimalSeparator, groupSeparator, enabled, isDefault]
+      properties:
+        code: { $ref: '#/components/schemas/CurrencyCode' }
+        name: { type: string, examples: ['US Dollar'] }
+        decimals: { type: integer, minimum: 0, maximum: 3, examples: [2] }
+        decimalSeparator: { type: string, examples: ['.'] }
+        groupSeparator: { type: string, examples: [','] }
+        enabled: { type: boolean }
+        isDefault: { type: boolean }
     FormattedAmounts:
       type: object
       required: [tipAmount, total, tipPerPerson, totalPerPerson]

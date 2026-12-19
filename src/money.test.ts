@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { CURRENCIES, DEFAULT_CURRENCY, formatMoney, isCurrency } from './money'
+import { CURRENCIES, DEFAULT_CURRENCY, formatAmount, formatMoney, isCurrency } from './money'
 
 describe('formatMoney', () => {
   it('writes each currency in its usual way', () => {
@@ -22,6 +22,13 @@ describe('formatMoney', () => {
   })
   it('shows 0 for a value that is not a number', () => {
     expect(formatMoney(Number.NaN, 'USD')).toBe('0.00')
+  })
+})
+
+describe('formatAmount', () => {
+  it('writes an amount with any format, for currencies the API adds', () => {
+    expect(formatAmount(1234.5, { decimal: ',', group: ' ', decimals: 2 })).toBe('1 234,50')
+    expect(formatAmount(1234.5, { decimal: '.', group: ',', decimals: 0 })).toBe('1,235')
   })
 })
 

@@ -7,6 +7,8 @@ import pkg from '../package.json'
 import type { AppEnv } from './env'
 import { ApiError, problem, problemFromError } from './lib/errors'
 import { calculateRoutes } from './routes/calculate'
+import { currencyRoutes } from './routes/currencies'
+import { databaseAnswers } from './lib/currencies'
 
 export const API_VERSION: string = pkg.version
 
@@ -37,11 +39,18 @@ export function createApp() {
     }),
   )
 
-  app.get('/v1/health', (c) => c.json({ status: 'ok', db: 'not-configured' }))
+  // db: ok when the database answers, not-configured when the Worker has none bound.
+  app.get('/v1/health', async (c) => {
+    const db = c.env?.DB
+    if (!db) return c.json({ status: 'ok', db: 'not-configured' })
+    if (await databaseAnswers(db)) return c.json({ status: 'ok', db: 'ok' })
+    return problem(c, 503, 'DB_UNAVAILABLE', 'Service unavailable', 'The database does not answer')
+  })
 
   app.get('/v1/version', (c) => c.json({ version: API_VERSION, commit: c.env?.COMMIT_SHA ?? 'local' }))
 
   app.route('/', calculateRoutes)
+  app.route('/', currencyRoutes)
 
   app.notFound((c) => problem(c, 404, 'ROUTE_NOT_FOUND', 'Not found', `There is no ${new URL(c.req.url).pathname}`))
 

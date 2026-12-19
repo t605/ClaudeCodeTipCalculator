@@ -59,6 +59,9 @@ jobs:
           cache-dependency-path: api/package-lock.json
       - run: npm ci
         if: env.CLOUDFLARE_API_TOKEN != '' && env.CLOUDFLARE_ACCOUNT_ID != ''
+      - name: Apply database migrations
+        if: env.CLOUDFLARE_API_TOKEN != '' && env.CLOUDFLARE_ACCOUNT_ID != ''
+        run: npx wrangler d1 migrations apply tip-calculator-db --remote
       - name: Deploy to Cloudflare Workers
         id: deploy
         if: env.CLOUDFLARE_API_TOKEN != '' && env.CLOUDFLARE_ACCOUNT_ID != ''
@@ -77,6 +80,9 @@ jobs:
             echo "Not ready yet, waiting..."; sleep 5
           done
           grep -q '"status":"ok"' health.json
+          grep -q '"db":"ok"' health.json
+          curl -fsS "$API_URL/v1/currencies" | tee currencies.json
+          grep -q '"total":' currencies.json
           curl -fsS "$API_URL/v1/version" | tee version.json
           grep -q "\"commit\":\"${GITHUB_SHA}\"" version.json
           echo "### API deployed" >> "$GITHUB_STEP_SUMMARY"
