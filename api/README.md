@@ -5,7 +5,7 @@ It exists so the project can be tested end to end with Postman, Playwright and J
 
 Documentation with every request, answer and error: **[/v1/docs](https://tip-calculator-api.yeruhi.workers.dev/v1/docs)** (Swagger UI), from [openapi.yaml](openapi.yaml).
 
-Status: **stage 9 of 13, plus documentation**: health, version, the common error format, the tip calculation, logging in, currencies (anyone reads, the admin adds, changes and deletes), saved bills (each user keeps their own), exchange rates and a nightly reset of the test data, deployed to Cloudflare automatically.
+Status: **version 1.0.0, the first stable version** (see [CHANGELOG.md](CHANGELOG.md)): health, version, the common error format, the tip calculation, logging in, currencies (anyone reads, the admin adds, changes and deletes), saved bills (each user keeps their own), exchange rates and a nightly reset of the test data, deployed to Cloudflare automatically. It is tested by unit tests on every push, by the Postman collection run with Newman every night, and by a light k6 load test; see the main README, section [Testing](../README.md#testing).
 
 Changing data needs a login, and its passwords are not published. Access for a review can be given on request. The full contract is the Postman collection "Tip Calculator", folder 5.
 
@@ -30,12 +30,12 @@ npm run typecheck
 npm run lint:openapi
 ```
 
-## Endpoints so far
+## Endpoints
 
 | Method | Path | Answer |
 |---|---|---|
 | GET | `/v1/health` | 200 `{ "status": "ok", "db": "ok" }` |
-| GET | `/v1/version` | 200 `{ "version": "0.10.0", "commit": "..." }` |
+| GET | `/v1/version` | 200 `{ "version": "1.0.0", "commit": "..." }` |
 | GET | `/v1/docs` | the documentation page |
 | GET | `/v1/openapi.yaml` | the OpenAPI 3.1 description |
 | POST | `/v1/auth/token` | 200 `{ "token": "...", "tokenType": "Bearer", "expiresIn": 3600, "role": "admin" }`; 401 `BAD_CREDENTIALS` |
