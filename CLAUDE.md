@@ -39,7 +39,7 @@ Needs Node.js (nodejs.org). `npm install`, then `npm run dev` (http://localhost:
 A terminal opened before Node was installed will not find `npm`; open a new one.
 
 ## Testing
-The owner writes the UI tests himself; do not add an e2e suite unless he asks. `npm test` (Vitest), `npx tsc -b`, `npx vite build`. The UI was checked by hand in a browser at 375px and desktop width in light and dark mode; not tested on a real phone.
+The owner writes the UI tests himself, test by test, to learn Playwright. `e2e/` + `playwright.config.ts` are the base he asked for on 2026-12-19 (one example spec, desktop Chrome + Pixel 7, baseURL from BASE_URL, live site by default); don't add tests there unless he asks. Vitest leaves out `e2e/**`. `npm test` (Vitest), `npx tsc -b`, `npx vite build`. The UI was checked by hand in a browser at 375px and desktop width in light and dark mode; not tested on a real phone.
 
 ## Publishing
 - Installable PWA via `vite-plugin-pwa` (manifest + service worker generated at build). `base: './'` in `vite.config.ts` so it works under a GitHub Pages sub-path.
