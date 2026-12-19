@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Tip Calculator API
-  version: 0.7.0
+  version: 0.8.0
   description: |
     REST API for Tip Calculator (https://t605.github.io/TipCalculator/) on Cloudflare Workers.
     Service endpoints, the common error format, the tip calculation, logging in, currencies
@@ -16,6 +16,7 @@ paths:
     get:
       summary: Is the API alive
       operationId: getHealth
+      security: []
       responses:
         '200':
           description: The API answers.
@@ -36,6 +37,7 @@ paths:
     get:
       summary: Deployed version
       operationId: getVersion
+      security: []
       responses:
         '200':
           description: Version and commit.
@@ -45,7 +47,7 @@ paths:
                 type: object
                 required: [version, commit]
                 properties:
-                  version: { type: string, pattern: '^\d+\.\d+\.\d+$', examples: ['0.7.0'] }
+                  version: { type: string, pattern: '^\d+\.\d+\.\d+$', examples: ['0.8.0'] }
                   commit: { type: string, examples: ['3150ef4', 'local'] }
         '405': { $ref: '#/components/responses/MethodNotAllowed' }
   /auth/token:
@@ -53,6 +55,7 @@ paths:
       summary: Log in and get a token for 1 hour
       description: Send the token as Authorization Bearer to the endpoints that change data.
       operationId: getToken
+      security: []
       requestBody:
         required: true
         content:
@@ -87,6 +90,7 @@ paths:
     get:
       summary: List the currencies
       operationId: listCurrencies
+      security: []
       parameters:
         - name: enabled
           in: query
@@ -145,6 +149,7 @@ paths:
     get:
       summary: One currency
       operationId: getCurrency
+      security: []
       parameters:
         - name: code
           in: path
@@ -290,7 +295,7 @@ paths:
         '400': { $ref: '#/components/responses/Problem' }
         '401': { $ref: '#/components/responses/Problem' }
         '503': { $ref: '#/components/responses/Problem' }
-        '404': { description: No such bill, or it belongs to someone else (code BILL_NOT_FOUND)., content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } } }
+        '404': { description: 'No such bill, or it belongs to someone else (code BILL_NOT_FOUND).', content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } } }
     put:
       summary: Replace a bill (note is cleared if not sent)
       operationId: replaceBill
@@ -356,6 +361,7 @@ paths:
       summary: Calculate the tip, the total and the share per person
       description: Same calculation as the site (shared src/calc.ts and src/money.ts). Nothing is saved.
       operationId: calculate
+      security: []
       requestBody:
         required: true
         content:
@@ -521,11 +527,6 @@ components:
         Allow:
           schema: { type: string }
           description: Methods this path supports, for example "GET, HEAD".
-      content:
-        application/problem+json:
-          schema: { $ref: '#/components/schemas/Problem' }
-    NotFound:
-      description: Unknown path (code ROUTE_NOT_FOUND).
       content:
         application/problem+json:
           schema: { $ref: '#/components/schemas/Problem' }

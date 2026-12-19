@@ -1,0 +1,8 @@
+# Lint rules for openapi.yaml (run in CI: npx @redocly/cli lint).
+extends:
+  - recommended
+rules:
+  # The repository has no license file yet.
+  info-license: off
+  # The local server (npx wrangler dev) is listed on purpose.
+  no-server-example.com: off

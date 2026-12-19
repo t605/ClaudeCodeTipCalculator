@@ -2,6 +2,15 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). The site has its own changelog in the repository root.
 
+## [0.8.0] - 2026-12-19
+
+Documentation (stage 10 of the plan, done right after stage 7).
+
+### Added
+- `GET /v1/docs`: the documentation page (Swagger UI) with every endpoint, request, answer, error and the token login.
+- `GET /v1/openapi.yaml`: the OpenAPI 3.1 description it reads.
+- CI checks the OpenAPI file with Redocly on every pull request, and the deploy checks that `/v1/docs` answers.
+
 ## [0.7.0] - 2026-12-19
 
 Stage 7 of the plan: saved bills.
