@@ -1,0 +1,116 @@
+openapi: 3.1.0
+info:
+  title: Tip Calculator API
+  version: 0.1.0
+  description: |
+    REST API for Tip Calculator (https://t605.github.io/TipCalculator/) on Cloudflare Workers.
+    Stage 1: service endpoints and the common error format. Currencies, calculation and saved
+    bills are added in later stages (see api/README.md).
+servers:
+  - url: https://tip-calculator-api.t605.workers.dev/v1
+    description: Live (subdomain may differ)
+  - url: http://localhost:8787/v1
+    description: Local (npx wrangler dev)
+paths:
+  /health:
+    get:
+      summary: Is the API alive
+      operationId: getHealth
+      responses:
+        '200':
+          description: The API answers.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status, db]
+                properties:
+                  status: { type: string, const: ok }
+                  db:
+                    type: string
+                    description: ok once the database exists (stage 4); not-configured before that.
+                    enum: [ok, not-configured]
+        '405': { $ref: '#/components/responses/MethodNotAllowed' }
+  /version:
+    get:
+      summary: Deployed version
+      operationId: getVersion
+      responses:
+        '200':
+          description: Version and commit.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [version, commit]
+                properties:
+                  version: { type: string, pattern: '^\d+\.\d+\.\d+$', examples: ['0.1.0'] }
+                  commit: { type: string, examples: ['3150ef4', 'local'] }
+        '405': { $ref: '#/components/responses/MethodNotAllowed' }
+components:
+  schemas:
+    Problem:
+      description: Every error answer (RFC 9457). Tests check status and code.
+      type: object
+      required: [type, title, status, detail, code, instance]
+      properties:
+        type: { type: string, format: uri }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+        code:
+          type: string
+          enum:
+            - INVALID_JSON
+            - FIELD_REQUIRED
+            - FIELD_TYPE
+            - FIELD_NOT_ALLOWED
+            - CODE_FORMAT
+            - TOKEN_MISSING
+            - TOKEN_INVALID
+            - TOKEN_EXPIRED
+            - BAD_CREDENTIALS
+            - FORBIDDEN_ROLE
+            - ROUTE_NOT_FOUND
+            - CURRENCY_NOT_FOUND
+            - BILL_NOT_FOUND
+            - METHOD_NOT_ALLOWED
+            - CURRENCY_EXISTS
+            - CURRENCY_IS_DEFAULT
+            - CURRENCY_IN_USE
+            - BODY_TOO_LARGE
+            - UNSUPPORTED_MEDIA_TYPE
+            - TIP_OUT_OF_RANGE
+            - PEOPLE_OUT_OF_RANGE
+            - BILL_NOT_POSITIVE
+            - CURRENCY_UNKNOWN
+            - CURRENCY_DISABLED
+            - LIMIT_REACHED
+            - INTERNAL
+            - UPSTREAM_UNAVAILABLE
+            - DB_UNAVAILABLE
+        errors:
+          type: array
+          items:
+            type: object
+            required: [field, message]
+            properties:
+              field: { type: string }
+              message: { type: string }
+        instance: { type: string }
+        requestId: { type: string }
+  responses:
+    MethodNotAllowed:
+      description: The path exists but not with this method.
+      headers:
+        Allow:
+          schema: { type: string }
+          description: Methods this path supports, for example "GET, HEAD".
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    NotFound:
+      description: Unknown path (code ROUTE_NOT_FOUND).
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }

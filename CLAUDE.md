@@ -27,7 +27,8 @@ Version lives in `package.json` and is shown in the app (`data-testid="app-versi
 - `src/rates.ts`, `src/rates.test.ts` - exchange rates (Frankfurter), saved copy, conversion; `src/useRates.ts` - React hook
 - `src/App.tsx`, `src/App.css`, `src/index.css` - UI
 - `CHANGELOG.md` - release notes
-- `index.html`, `vite.config.ts`, `tsconfig.json`, `package.json`
+- `index.html`, `vite.config.ts`, `vitest.config.ts` (site tests; leaves out `api/`), `tsconfig.json`, `package.json`
+- `api/` - the Tip Calculator API (Cloudflare Workers + Hono, own `package.json`, tests and `README.md`). Built stage by stage from the owner's plan doc "План своего API для Tip Calculator"; its contract is folder 5 of the Postman collection "Tip Calculator". `.github/workflows/api.yml` runs its tests. No secrets in git: `api/.dev.vars` is ignored.
 
 ## Running
 Needs Node.js (nodejs.org). `npm install`, then `npm run dev` (http://localhost:5173).

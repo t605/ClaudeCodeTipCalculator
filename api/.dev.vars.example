@@ -1,0 +1,5 @@
+# Copy this file to .dev.vars for local runs (npx wrangler dev). .dev.vars is not committed.
+# Used from stage 5 (login). Choose your own values; never put the real admin password in git.
+ADMIN_PASSWORD=change-me
+DEMO_PASSWORD=change-me-too
+TOKEN_SECRET=a-long-random-string-of-40-or-more-characters
