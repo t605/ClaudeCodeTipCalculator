@@ -2,6 +2,18 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). The site has its own changelog in the repository root.
 
+## [0.7.0] - 2026-12-19
+
+Stage 7 of the plan: saved bills.
+
+### Added
+- `bills` table (migration `0003_bills.sql`).
+- `GET /v1/bills` with `limit` (1 to 50) and `offset`, and `POST`, `GET`, `PUT`, `PATCH`, `DELETE /v1/bills/{id}` for the logged-in user's own bills. The server calculates and stores the amounts; sending them gives 400 `FIELD_NOT_ALLOWED`. Someone else's bill gives 404 `BILL_NOT_FOUND`, so nobody learns that the id exists. At most 100 bills per user (422 `LIMIT_REACHED`).
+- Deleting a currency that a saved bill uses gives 409 `CURRENCY_IN_USE`.
+
+### Changed
+- The calculation rules live in one place (`api/src/lib/tip.ts`) for both `/v1/calculate` and the bills.
+
 ## [0.6.0] - 2026-12-19
 
 Stage 6 of the plan: changing currencies.
