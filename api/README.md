@@ -3,7 +3,9 @@
 REST API for [Tip Calculator](https://t605.github.io/TipCalculator/), built on Cloudflare Workers (free plan) with [Hono](https://hono.dev).
 It exists so the project can be tested end to end with Postman, Playwright and Jira: currencies, tip calculation and saved bills, with GET, POST, PUT, PATCH and DELETE.
 
-Status: **stage 2 of 13** (skeleton with health, version and error format, deployed to Cloudflare automatically). The full contract is the Postman collection "Tip Calculator", folder 5.
+Status: **stage 3 of 13**: health, version, the common error format and the tip calculation, deployed to Cloudflare automatically.
+
+Changing data will need a login (from stage 5), and its passwords are not published. Access for a review can be given on request. The full contract is the Postman collection "Tip Calculator", folder 5.
 
 ## Run it on your computer
 
@@ -29,9 +31,38 @@ npm run typecheck
 | Method | Path | Answer |
 |---|---|---|
 | GET | `/v1/health` | 200 `{ "status": "ok", "db": "not-configured" }` |
-| GET | `/v1/version` | 200 `{ "version": "0.2.0", "commit": "..." }` |
+| GET | `/v1/version` | 200 `{ "version": "0.3.0", "commit": "..." }` |
+| POST | `/v1/calculate` | 200 with the tip, total and share per person, see below |
 
 Full description: [openapi.yaml](openapi.yaml).
+
+### POST /v1/calculate
+
+The same calculation as the site: it uses the site's own `src/calc.ts` and `src/money.ts`, so both always agree. Nothing is saved.
+
+```bash
+curl -X POST https://tip-calculator-api.yeruhi.workers.dev/v1/calculate \
+  -H "Content-Type: application/json" \
+  -d '{"bill": 321, "tipPercent": 10, "people": 2, "currency": "USD"}'
+```
+
+```json
+{
+  "bill": 321, "tipPercent": 10, "people": 2, "currency": "USD",
+  "tipAmount": 32.1, "total": 353.1, "tipPerPerson": 16.05, "totalPerPerson": 176.55,
+  "formatted": { "tipAmount": "32.10", "total": "353.10", "tipPerPerson": "16.05", "totalPerPerson": "176.55" }
+}
+```
+
+| Field | Rule |
+|---|---|
+| `bill` | Number, more than 0 |
+| `tipPercent` | Number, 0 to 100 |
+| `people` | Whole number, 1 to 5 |
+| `currency` | One of USD, EUR, GBP, ILS, PLN, CZK, HUF, CHF |
+| `convertTo` | Optional, same list. Adds a `converted` block at today's [Frankfurter](https://frankfurter.dev) rate |
+
+Any other field is refused with 400 `FIELD_NOT_ALLOWED`. Amounts are rounded to cents; `formatted` writes them the way the site does (for example `11 500` for forints).
 
 ## Deploy
 

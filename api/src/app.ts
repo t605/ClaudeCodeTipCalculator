@@ -6,6 +6,7 @@ import { methodNotAllowed } from 'hono/method-not-allowed'
 import pkg from '../package.json'
 import type { AppEnv } from './env'
 import { ApiError, problem, problemFromError } from './lib/errors'
+import { calculateRoutes } from './routes/calculate'
 
 export const API_VERSION: string = pkg.version
 
@@ -39,6 +40,8 @@ export function createApp() {
   app.get('/v1/health', (c) => c.json({ status: 'ok', db: 'not-configured' }))
 
   app.get('/v1/version', (c) => c.json({ version: API_VERSION, commit: c.env?.COMMIT_SHA ?? 'local' }))
+
+  app.route('/', calculateRoutes)
 
   app.notFound((c) => problem(c, 404, 'ROUTE_NOT_FOUND', 'Not found', `There is no ${new URL(c.req.url).pathname}`))
 

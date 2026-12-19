@@ -1,10 +1,10 @@
 openapi: 3.1.0
 info:
   title: Tip Calculator API
-  version: 0.2.0
+  version: 0.3.0
   description: |
     REST API for Tip Calculator (https://t605.github.io/TipCalculator/) on Cloudflare Workers.
-    Stage 1: service endpoints and the common error format. Currencies, calculation and saved
+    Service endpoints, the common error format and the tip calculation. Currencies and saved
     bills are added in later stages (see api/README.md).
 servers:
   - url: https://tip-calculator-api.yeruhi.workers.dev/v1
@@ -44,11 +44,81 @@ paths:
                 type: object
                 required: [version, commit]
                 properties:
-                  version: { type: string, pattern: '^\d+\.\d+\.\d+$', examples: ['0.2.0'] }
+                  version: { type: string, pattern: '^\d+\.\d+\.\d+$', examples: ['0.3.0'] }
                   commit: { type: string, examples: ['3150ef4', 'local'] }
         '405': { $ref: '#/components/responses/MethodNotAllowed' }
+  /calculate:
+    post:
+      summary: Calculate the tip, the total and the share per person
+      description: Same calculation as the site (shared src/calc.ts and src/money.ts). Nothing is saved.
+      operationId: calculate
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [bill, tipPercent, people, currency]
+              properties:
+                bill: { type: number, exclusiveMinimum: 0, examples: [321] }
+                tipPercent: { type: number, minimum: 0, maximum: 100, examples: [10] }
+                people: { type: integer, minimum: 1, maximum: 5, examples: [2] }
+                currency: { $ref: '#/components/schemas/CurrencyCode' }
+                convertTo:
+                  $ref: '#/components/schemas/CurrencyCode'
+                  description: Optional. Also shows the amounts in this currency at today's Frankfurter rate.
+      responses:
+        '200':
+          description: The amounts, rounded to cents, and how the site writes them.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [bill, tipPercent, people, currency, tipAmount, total, tipPerPerson, totalPerPerson, formatted]
+                properties:
+                  bill: { type: number }
+                  tipPercent: { type: number }
+                  people: { type: integer }
+                  currency: { $ref: '#/components/schemas/CurrencyCode' }
+                  tipAmount: { type: number, examples: [32.1] }
+                  total: { type: number, examples: [353.1] }
+                  tipPerPerson: { type: number, examples: [16.05] }
+                  totalPerPerson: { type: number, examples: [176.55] }
+                  formatted: { $ref: '#/components/schemas/FormattedAmounts' }
+                  converted:
+                    type: object
+                    required: [currency, rate, rateDate, tipAmount, total, tipPerPerson, totalPerPerson, formatted]
+                    properties:
+                      currency: { $ref: '#/components/schemas/CurrencyCode' }
+                      rate: { type: number, exclusiveMinimum: 0 }
+                      rateDate: { type: string, format: date }
+                      tipAmount: { type: number }
+                      total: { type: number }
+                      tipPerPerson: { type: number }
+                      totalPerPerson: { type: number }
+                      formatted: { $ref: '#/components/schemas/FormattedAmounts' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '405': { $ref: '#/components/responses/MethodNotAllowed' }
+        '413': { $ref: '#/components/responses/Problem' }
+        '415': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+        '503': { $ref: '#/components/responses/Problem' }
 components:
   schemas:
+    CurrencyCode:
+      type: string
+      pattern: '^[A-Z]{3}$'
+      description: One of USD, EUR, GBP, ILS, PLN, CZK, HUF, CHF (from stage 4, the currencies in the database).
+      examples: [USD]
+    FormattedAmounts:
+      type: object
+      required: [tipAmount, total, tipPerPerson, totalPerPerson]
+      properties:
+        tipAmount: { type: string, examples: ['32.10'] }
+        total: { type: string, examples: ['353.10', '11 500'] }
+        tipPerPerson: { type: string }
+        totalPerPerson: { type: string }
     Problem:
       description: Every error answer (RFC 9457). Tests check status and code.
       type: object
@@ -111,6 +181,11 @@ components:
           schema: { $ref: '#/components/schemas/Problem' }
     NotFound:
       description: Unknown path (code ROUTE_NOT_FOUND).
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    Problem:
+      description: Error answer; see the error codes table in api/README.md.
       content:
         application/problem+json:
           schema: { $ref: '#/components/schemas/Problem' }
