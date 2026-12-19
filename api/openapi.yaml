@@ -1,11 +1,12 @@
 openapi: 3.1.0
 info:
   title: Tip Calculator API
-  version: 0.8.0
+  version: 0.9.0
   description: |
     REST API for Tip Calculator (https://t605.github.io/TipCalculator/) on Cloudflare Workers.
     Service endpoints, the common error format, the tip calculation, logging in, currencies
-    (read by anyone, changed by the admin) and saved bills (each user keeps their own).
+    (read by anyone, changed by the admin), saved bills (each user keeps their own) and
+    exchange rates.
 servers:
   - url: https://tip-calculator-api.yeruhi.workers.dev/v1
     description: Live (subdomain may differ)
@@ -47,7 +48,7 @@ paths:
                 type: object
                 required: [version, commit]
                 properties:
-                  version: { type: string, pattern: '^\d+\.\d+\.\d+$', examples: ['0.8.0'] }
+                  version: { type: string, pattern: '^\d+\.\d+\.\d+$', examples: ['0.9.0'] }
                   commit: { type: string, examples: ['3150ef4', 'local'] }
         '405': { $ref: '#/components/responses/MethodNotAllowed' }
   /auth/token:
@@ -356,6 +357,54 @@ paths:
         '401': { $ref: '#/components/responses/Problem' }
         '503': { $ref: '#/components/responses/Problem' }
         '404': { $ref: '#/components/responses/Problem' }
+  /rates:
+    get:
+      summary: Today's exchange rates between the API's currencies
+      description: |
+        Rates come from Frankfurter and are kept for 1 hour; X-Cache says whether this answer
+        needed a new Frankfurter call. POST /calculate with convertTo uses the same rates.
+      operationId: getRates
+      security: []
+      parameters:
+        - name: base
+          in: query
+          required: true
+          description: The currency to convert from. Must be a switched-on currency from GET /currencies.
+          schema: { $ref: '#/components/schemas/CurrencyCode' }
+        - name: quotes
+          in: query
+          required: false
+          description: Codes separated by commas. Without it, every switched-on currency except the base.
+          schema: { type: string, pattern: '^[A-Z]{3}(,[A-Z]{3})*$', examples: ['ILS,EUR'] }
+      responses:
+        '200':
+          description: One rate per quote, sorted by code. Each has the date Frankfurter published it.
+          headers:
+            X-Cache:
+              description: HIT when every rate came from the 1-hour cache, MISS when Frankfurter was asked.
+              schema: { type: string, enum: [HIT, MISS] }
+            Cache-Control:
+              schema: { type: string, examples: ['public, max-age=3600'] }
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [base, rates]
+                properties:
+                  base: { $ref: '#/components/schemas/CurrencyCode' }
+                  rates:
+                    type: array
+                    items:
+                      type: object
+                      required: [quote, rate, date]
+                      properties:
+                        quote: { $ref: '#/components/schemas/CurrencyCode' }
+                        rate: { type: number, exclusiveMinimum: 0, examples: [3.3321] }
+                        date: { type: string, format: date }
+        '400': { $ref: '#/components/responses/Problem' }
+        '405': { $ref: '#/components/responses/MethodNotAllowed' }
+        '422': { $ref: '#/components/responses/Problem' }
+        '503': { $ref: '#/components/responses/Problem' }
   /calculate:
     post:
       summary: Calculate the tip, the total and the share per person
@@ -377,7 +426,7 @@ paths:
                 currency: { $ref: '#/components/schemas/CurrencyCode' }
                 convertTo:
                   $ref: '#/components/schemas/CurrencyCode'
-                  description: Optional. Also shows the amounts in this currency at today's Frankfurter rate.
+                  description: Optional. Also shows the amounts in this currency at today's Frankfurter rate (the same 1-hour cache as GET /rates).
       responses:
         '200':
           description: The amounts, rounded to cents, and how the site writes them.
