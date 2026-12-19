@@ -1,0 +1,14 @@
+// Cloudflare Workers settings for the Tip Calculator API.
+// Secrets (ADMIN_PASSWORD, DEMO_PASSWORD, TOKEN_SECRET) are NOT here: they are set with
+// `npx wrangler secret put <NAME>` and, for local runs, in api/.dev.vars (not in git).
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "tip-calculator-api",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "observability": { "enabled": true },
+  "vars": {
+    // Replaced by the deploy workflow with the commit it deploys.
+    "COMMIT_SHA": "local"
+  }
+}
