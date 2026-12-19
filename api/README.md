@@ -3,7 +3,7 @@
 REST API for [Tip Calculator](https://t605.github.io/TipCalculator/), built on Cloudflare Workers (free plan) with [Hono](https://hono.dev).
 It exists so the project can be tested end to end with Postman, Playwright and Jira: currencies, tip calculation and saved bills, with GET, POST, PUT, PATCH and DELETE.
 
-Status: **stage 6 of 13**: health, version, the common error format, the tip calculation, logging in and currencies (anyone reads, the admin adds, changes and deletes), deployed to Cloudflare automatically.
+Status: **stage 7 of 13**: health, version, the common error format, the tip calculation, logging in, currencies (anyone reads, the admin adds, changes and deletes) and saved bills (each user keeps their own), deployed to Cloudflare automatically.
 
 Changing data needs a login, and its passwords are not published. Access for a review can be given on request. The full contract is the Postman collection "Tip Calculator", folder 5.
 
@@ -32,14 +32,20 @@ npm run typecheck
 | Method | Path | Answer |
 |---|---|---|
 | GET | `/v1/health` | 200 `{ "status": "ok", "db": "ok" }` |
-| GET | `/v1/version` | 200 `{ "version": "0.6.0", "commit": "..." }` |
+| GET | `/v1/version` | 200 `{ "version": "0.7.0", "commit": "..." }` |
 | POST | `/v1/auth/token` | 200 `{ "token": "...", "tokenType": "Bearer", "expiresIn": 3600, "role": "admin" }`; 401 `BAD_CREDENTIALS` |
 | GET | `/v1/currencies` | 200 `{ "items": [...], "total": 8 }`; `?enabled=true` for switched-on ones only |
 | GET | `/v1/currencies/{code}` | 200 one currency; 404 `CURRENCY_NOT_FOUND`; 400 `CODE_FORMAT` for `usd` |
 | POST | `/v1/currencies` | admin: 201 + `Location`; 409 `CURRENCY_EXISTS`; 422 `CURRENCY_UNKNOWN` if Frankfurter doesn't know the code; 422 `LIMIT_REACHED` past 15 |
 | PUT | `/v1/currencies/{code}` | admin: replaces name, decimals, both separators and enabled |
 | PATCH | `/v1/currencies/{code}` | admin: changes only the fields sent |
-| DELETE | `/v1/currencies/{code}` | admin: 204; 409 `CURRENCY_IS_DEFAULT` for USD |
+| DELETE | `/v1/currencies/{code}` | admin: 204; 409 `CURRENCY_IS_DEFAULT` for USD; 409 `CURRENCY_IN_USE` if a saved bill uses it |
+| GET | `/v1/bills?limit=20&offset=0` | logged in: a page of your own bills, newest first |
+| POST | `/v1/bills` | logged in: 201 + `Location`; the server calculates the amounts (sending `total` gives 400 `FIELD_NOT_ALLOWED`) |
+| GET | `/v1/bills/{id}` | logged in: one of your bills; someone else's bill gives 404 `BILL_NOT_FOUND`, not 403 |
+| PUT | `/v1/bills/{id}` | logged in: replaces the bill and recalculates |
+| PATCH | `/v1/bills/{id}` | logged in: changes the fields sent and recalculates |
+| DELETE | `/v1/bills/{id}` | logged in: 204 |
 | POST | `/v1/calculate` | 200 with the tip, total and share per person, see below |
 
 Full description: [openapi.yaml](openapi.yaml).
@@ -85,7 +91,7 @@ No token gives 401 `TOKEN_MISSING`, a token this API did not issue gives 401 `TO
 
 ## Database
 
-Cloudflare D1 (free plan), database `tip-calculator-db`. The tables come from the files in [migrations](migrations): `0001_init.sql` creates them, `0002_seed.sql` adds the eight site currencies with the same formats as `src/money.ts`. The deploy workflow applies new migrations before each deploy.
+Cloudflare D1 (free plan), database `tip-calculator-db`. The tables come from the files in [migrations](migrations): `0001_init.sql` creates them, `0002_seed.sql` adds the eight site currencies with the same formats as `src/money.ts`, `0003_bills.sql` adds the saved bills. The deploy workflow applies new migrations before each deploy.
 
 ## Deploy
 
