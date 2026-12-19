@@ -3,7 +3,7 @@
 REST API for [Tip Calculator](https://t605.github.io/TipCalculator/), built on Cloudflare Workers (free plan) with [Hono](https://hono.dev).
 It exists so the project can be tested end to end with Postman, Playwright and Jira: currencies, tip calculation and saved bills, with GET, POST, PUT, PATCH and DELETE.
 
-Status: **stage 5 of 13**: health, version, the common error format, the tip calculation, reading currencies from the database and logging in, deployed to Cloudflare automatically.
+Status: **stage 6 of 13**: health, version, the common error format, the tip calculation, logging in and currencies (anyone reads, the admin adds, changes and deletes), deployed to Cloudflare automatically.
 
 Changing data needs a login, and its passwords are not published. Access for a review can be given on request. The full contract is the Postman collection "Tip Calculator", folder 5.
 
@@ -32,10 +32,14 @@ npm run typecheck
 | Method | Path | Answer |
 |---|---|---|
 | GET | `/v1/health` | 200 `{ "status": "ok", "db": "ok" }` |
-| GET | `/v1/version` | 200 `{ "version": "0.5.0", "commit": "..." }` |
+| GET | `/v1/version` | 200 `{ "version": "0.6.0", "commit": "..." }` |
 | POST | `/v1/auth/token` | 200 `{ "token": "...", "tokenType": "Bearer", "expiresIn": 3600, "role": "admin" }`; 401 `BAD_CREDENTIALS` |
 | GET | `/v1/currencies` | 200 `{ "items": [...], "total": 8 }`; `?enabled=true` for switched-on ones only |
 | GET | `/v1/currencies/{code}` | 200 one currency; 404 `CURRENCY_NOT_FOUND`; 400 `CODE_FORMAT` for `usd` |
+| POST | `/v1/currencies` | admin: 201 + `Location`; 409 `CURRENCY_EXISTS`; 422 `CURRENCY_UNKNOWN` if Frankfurter doesn't know the code; 422 `LIMIT_REACHED` past 15 |
+| PUT | `/v1/currencies/{code}` | admin: replaces name, decimals, both separators and enabled |
+| PATCH | `/v1/currencies/{code}` | admin: changes only the fields sent |
+| DELETE | `/v1/currencies/{code}` | admin: 204; 409 `CURRENCY_IS_DEFAULT` for USD |
 | POST | `/v1/calculate` | 200 with the tip, total and share per person, see below |
 
 Full description: [openapi.yaml](openapi.yaml).

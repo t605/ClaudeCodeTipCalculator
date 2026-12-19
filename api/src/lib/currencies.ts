@@ -1,4 +1,4 @@
-// Reading currencies from the D1 database.
+// Currencies in the D1 database.
 import { ApiError } from './errors'
 import type { MoneyFormat } from '../../../src/money'
 
@@ -70,4 +70,44 @@ export async function databaseAnswers(db: D1Database): Promise<boolean> {
     console.error('D1 health check failed', err)
     return false
   }
+}
+
+/** Most currencies the list may hold, so the free database stays small. */
+export const MAX_CURRENCIES = 15
+
+export interface CurrencyFields {
+  name: string
+  decimals: number
+  decimalSeparator: string
+  groupSeparator: string
+  enabled: boolean
+}
+
+export async function countCurrencies(db: D1Database): Promise<number> {
+  const n = await query(() => db.prepare('SELECT COUNT(*) AS n FROM currencies').first<number>('n'))
+  return n ?? 0
+}
+
+export async function insertCurrency(db: D1Database, code: string, f: CurrencyFields): Promise<void> {
+  await query(() =>
+    db
+      .prepare('INSERT INTO currencies (code, name, decimals, decimal_separator, group_separator, enabled, is_default) VALUES (?, ?, ?, ?, ?, ?, 0)')
+      .bind(code, f.name, f.decimals, f.decimalSeparator, f.groupSeparator, f.enabled ? 1 : 0)
+      .run(),
+  )
+}
+
+export async function updateCurrency(db: D1Database, code: string, f: CurrencyFields): Promise<void> {
+  await query(() =>
+    db
+      .prepare(
+        "UPDATE currencies SET name = ?, decimals = ?, decimal_separator = ?, group_separator = ?, enabled = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE code = ?",
+      )
+      .bind(f.name, f.decimals, f.decimalSeparator, f.groupSeparator, f.enabled ? 1 : 0, code)
+      .run(),
+  )
+}
+
+export async function deleteCurrency(db: D1Database, code: string): Promise<void> {
+  await query(() => db.prepare('DELETE FROM currencies WHERE code = ?').bind(code).run())
 }

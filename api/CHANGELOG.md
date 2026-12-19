@@ -2,6 +2,16 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). The site has its own changelog in the repository root.
 
+## [0.6.0] - 2026-12-19
+
+Stage 6 of the plan: changing currencies.
+
+### Added
+- `POST /v1/currencies` (admin): adds a currency after Frankfurter confirms the code and gives its name; 201 with `Location`. 409 `CURRENCY_EXISTS` for a duplicate, 422 `CURRENCY_UNKNOWN` for a code Frankfurter doesn't know, 422 `LIMIT_REACHED` past 15 currencies.
+- `PUT` and `PATCH /v1/currencies/{code}` (admin): replace all editable fields or change some. The default currency must stay switched on (409 `CURRENCY_IS_DEFAULT`).
+- `DELETE /v1/currencies/{code}` (admin): 204; the default currency can't be deleted.
+- Field checks for name, decimals (0 to 3), separators (they must differ) and enabled.
+
 ## [0.5.0] - 2026-12-19
 
 Stage 5 of the plan: logging in and roles.

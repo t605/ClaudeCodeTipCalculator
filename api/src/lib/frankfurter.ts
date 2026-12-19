@@ -29,3 +29,25 @@ export async function fetchRate(base: string, quote: string, baseUrl = DEFAULT_F
 function unavailable(): ApiError {
   return new ApiError(503, 'UPSTREAM_UNAVAILABLE', 'Service unavailable', 'The exchange-rate service does not answer, try again later')
 }
+
+/** The currency's English name from Frankfurter, or null when Frankfurter does not know the code. */
+export async function fetchCurrencyName(code: string, baseUrl = DEFAULT_FRANKFURTER_URL): Promise<string | null> {
+  let res: Response
+  try {
+    res = await fetch(`${baseUrl}/currency/${encodeURIComponent(code.toLowerCase())}`, { headers: { Accept: 'application/json' } })
+  } catch (err) {
+    console.error('Frankfurter request failed', err)
+    throw unavailable()
+  }
+  // 404 or 422: Frankfurter does not know this code.
+  if (res.status >= 400 && res.status < 500) return null
+  if (!res.ok) throw unavailable()
+  let body: unknown
+  try {
+    body = await res.json()
+  } catch {
+    throw unavailable()
+  }
+  const name = (body as { name?: unknown } | null)?.name
+  return typeof name === 'string' && name.trim() !== '' ? name.trim() : code
+}
