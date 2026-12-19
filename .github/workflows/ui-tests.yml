@@ -1,0 +1,77 @@
+name: UI tests (Playwright)
+
+# Runs the Playwright tests in e2e/ against the live site https://t605.github.io/TipCalculator/
+# in two browsers (desktop Chrome and a Pixel 7 phone):
+# every night at 04:30 UTC, after every site deploy from a push to main, when the tests change,
+# and by hand (Actions > UI tests (Playwright) > Run workflow).
+# The HTML report is kept as the run's artifact "playwright-report" and published on the site at
+# https://t605.github.io/TipCalculator/reports/playwright/
+# On a pull request the tests run too, but the report is only kept as an artifact.
+on:
+  schedule:
+    - cron: '30 4 * * *'
+  workflow_run:
+    workflows: ['Deploy to GitHub Pages']
+    types: [completed]
+    branches: [main]
+  push:
+    branches: [main]
+    paths: ['e2e/**', 'playwright.config.ts', '.github/workflows/ui-tests.yml']
+  pull_request:
+    paths: ['e2e/**', 'playwright.config.ts', '.github/workflows/ui-tests.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: write # to start the site deploy that publishes the report
+
+concurrency:
+  group: ui-tests-${{ github.event_name == 'pull_request' && github.ref || 'main' }}
+  cancel-in-progress: false
+
+jobs:
+  playwright:
+    # After a deploy only when it came from a push to main and succeeded. Deploys that only
+    # publish a test report are started by hand (workflow_dispatch) and are skipped, so the
+    # report deploy never starts the tests again.
+    if: >-
+      github.event_name != 'workflow_run' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || 'main' }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+
+      - name: Install the browser
+        run: npx playwright install --with-deps chromium
+
+      - name: Run the UI tests
+        run: npx playwright test
+
+      - name: Keep the report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: playwright-report
+          if-no-files-found: ignore
+          retention-days: 30
+
+      - name: Publish the report on the site
+        if: always() && github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ -f playwright-report/index.html ]; then
+            gh workflow run deploy.yml --repo "$GITHUB_REPOSITORY" --ref main -f ui_report_run_id="$GITHUB_RUN_ID"
+            echo "### Report: https://t605.github.io/TipCalculator/reports/playwright/" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "::warning::No report was made, so the site keeps the previous one."
+          fi
