@@ -88,6 +88,9 @@ Tip Calculator also has its own REST API on Cloudflare Workers: tip calculation,
 
 This app is a practice target for web test automation (Playwright, Selenium, Cypress). The unit tests (`npm test`) cover the logic only; UI tests are written separately.
 
+### Playwright in this repository
+The folder [e2e/](e2e/) has the Playwright setup with a first example test, for desktop Chrome and a phone. How to install and run it: [e2e/README.md](e2e/README.md).
+
 ### Where to run the tests
 - Locally: `npm run dev`, then http://localhost:5173.
 - The live site: https://t605.github.io/TipCalculator/
