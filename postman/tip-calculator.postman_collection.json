@@ -1,0 +1,3184 @@
+{
+  "info": {
+    "_postman_id": "05901bc6-eea6-43dd-8b14-86015e40334b",
+    "name": "Tip Calculator",
+    "description": "**What this collection checks:** the Frankfurter exchange-rate API that Tip Calculator 1.0.0 (https://t605.github.io/TipCalculator/) uses for its \"Convert to\" feature (folders 1 to 4), and Tip Calculator's own API on Cloudflare Workers (folder 5): currencies, tip calculation and saved bills with GET, POST, PUT, PATCH and DELETE.\n\n**How to run:** open the Collection Runner and run all folders in order (1 to 5). Folder 3 uses the rates that folder 1 saves. Inside folder 5, run 5.0 first: it logs in and saves the tokens the other subfolders use.\n\n**Every request also checks:** the answer comes back in under 3 seconds (collection-level test, limit in the variable maxResponseMs).\n\n**Collection variables (Variables tab):**\n- baseUrl: Frankfurter API v2, the same address the app calls.\n- appCurrencies: the app's currencies besides EUR (USD,GBP,ILS,PLN,CZK,HUF,CHF).\n- maxResponseMs: slowest answer we accept, in milliseconds (3000).\n- eurUsd: saved by folder 1: 1 EUR in USD. Used by folder 3.\n- eurIls: saved by folder 1: 1 EUR in ILS. Used by folder 3.\n- apiUrl: address of Tip Calculator's own API (folder 5), https://tip-calculator-api.yeruhi.workers.dev/v1. The environment can override it (Live or Local).\n- testCurrency: the currency folder 5.2 adds, changes and deletes (SEK).\n- adminToken: saved by folder 5.0 after logging in as admin; valid 1 hour.\n- demoToken: saved by folder 5.0 after logging in as the demo user; valid 1 hour.\n- billId: id of the bill saved in folder 5.5; used by the next requests there.\n- adminBillId: id of the admin's bill saved in folder 5.6; used to check the demo user cannot see it.\n\n**Built at run time, never stored:** fakeToken and wrongPassword are made by pre-request scripts in folders 5.3 and 5.0, so this public workspace holds nothing that looks like a secret.\n\n**Environment variables:** adminPassword and demoPassword (type secret). Put them only in Current value, never in Initial value, because this workspace is public.\n\n**Test plan:** cases API-01 to API-10 in the \"Tip Calculator 1.0.0 test plan\"; folder 5 follows the plan doc \"План своего API для Tip Calculator\".",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "1. Today's rates for the app's currencies",
+      "item": [
+        {
+          "name": "Get EUR rates for the app's 7 currencies",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const expected = pm.collectionVariables.get('appCurrencies').split(',').sort();",
+                  "let body = [];",
+                  "try { body = pm.response.json(); } catch (e) { body = null; }",
+                  "",
+                  "pm.test('Status is 200 OK', () => {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('Answer is JSON', () => {",
+                  "    pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json');",
+                  "    pm.expect(body, 'body is not valid JSON').to.not.equal(null);",
+                  "});",
+                  "",
+                  "pm.test('Answer is a list with one row per app currency (7)', () => {",
+                  "    pm.expect(body).to.be.an('array').with.lengthOf(expected.length);",
+                  "});",
+                  "",
+                  "pm.test('Every row has date, base, quote and rate', () => {",
+                  "    body.forEach(row => pm.expect(row).to.include.all.keys('date', 'base', 'quote', 'rate'));",
+                  "});",
+                  "",
+                  "pm.test('Every row is from EUR', () => {",
+                  "    body.forEach(row => pm.expect(row.base).to.eql('EUR'));",
+                  "});",
+                  "",
+                  "pm.test('The quotes are exactly the app currencies', () => {",
+                  "    pm.expect(body.map(row => row.quote).sort()).to.eql(expected);",
+                  "});",
+                  "",
+                  "pm.test('Every rate is a positive number', () => {",
+                  "    body.forEach(row => {",
+                  "        pm.expect(row.rate, row.quote).to.be.a('number');",
+                  "        pm.expect(row.rate, row.quote).to.be.above(0);",
+                  "    });",
+                  "});",
+                  "",
+                  "pm.test('Every date looks like YYYY-MM-DD', () => {",
+                  "    body.forEach(row => pm.expect(row.date, row.quote).to.match(/^\\d{4}-\\d{2}-\\d{2}$/));",
+                  "});",
+                  "",
+                  "pm.test('Rates are fresh: not in the future and at most 5 days old', () => {",
+                  "    const dayMs = 24 * 60 * 60 * 1000;",
+                  "    const now = Date.now();",
+                  "    body.forEach(row => {",
+                  "        const t = Date.parse(row.date + 'T00:00:00Z');",
+                  "        pm.expect(t, row.quote + ' date in the future').to.be.at.most(now + dayMs);",
+                  "        pm.expect(t, row.quote + ' date too old').to.be.at.least(now - 5 * dayMs);",
+                  "    });",
+                  "});",
+                  "",
+                  "// Save two rates for folder 3",
+                  "if (Array.isArray(body)) {",
+                  "    const usd = body.find(row => row.quote === 'USD');",
+                  "    const ils = body.find(row => row.quote === 'ILS');",
+                  "    if (usd) pm.collectionVariables.set('eurUsd', usd.rate);",
+                  "    if (ils) pm.collectionVariables.set('eurIls', ils.rate);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "id": "b049068c-a28c-4c5d-8861-445e0e00236e",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/rates?base=EUR&quotes={{appCurrencies}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "rates"
+              ],
+              "query": [
+                {
+                  "key": "base",
+                  "value": "EUR"
+                },
+                {
+                  "key": "quotes",
+                  "value": "{{appCurrencies}}"
+                }
+              ]
+            },
+            "description": "API-01 to API-04. Same request as the app sends (src/rates.ts). Expected: 200 and a JSON list of 7 rows, one per currency, each with date, base EUR, quote and a positive rate."
+          },
+          "response": []
+        },
+        {
+          "name": "GBP to EUR, ILS, USD .My test",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "//1 Статус 200.",
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "//2 Ответ это JSON.",
+                  "pm.test(\"Response is JSON\", function () {",
+                  "    pm.response.to.be.json;",
+                  "});",
+                  "",
+                  "const body = pm.response.json();",
+                  "",
+                  "//3 Ответ это список ровно из 3 строк.",
+                  "pm.test('Answer has exactly 3 rows', () => {",
+                  "    pm.expect(body.length).to.be.eql(3)",
+                  "});",
+                  "",
+                  "//4 В каждой строке base равен GBP.",
+                  "pm.test('Every row has GBP base', () => {",
+                  "    body.forEach(row => {",
+                  "        pm.expect(row.base, row.quote).to.eql('GBP');",
+                  "    });",
+                  "});",
+                  "",
+                  "//5  Валюты в ответе это ровно USD, EUR и ILS, в любом порядке.",
+                  "pm.test('Quotes are exactly USD, EUR and ILS', () => {",
+                  "    const quotes = body.map(row => row.quote).sort();",
+                  "    pm.expect(quotes).to.eql(['EUR', 'ILS', 'USD']);",
+                  "});",
+                  "",
+                  "//6 Каждый rate это число больше нуля, с названием валюты в сообщении об ошибке.",
+                  "pm.test('Every rate is a positive number', () => {",
+                  "    body.forEach(row => {",
+                  "        pm.expect(row.rate, row.quote).to.be.a('number');",
+                  "        pm.expect(row.rate, row.quote).to.be.above(0);",
+                  "    });",
+                  "});",
+                  "",
+                  "//7 Каждый quote состоит из трёх заглавных латинских букв.",
+                  "pm.test('Every quote is 3 capital letters', () => {",
+                  "    body.forEach(row => pm.expect(row.quote).to.match(/^[A-Z]{3}$/));",
+                  "});",
+                  "",
+                  "",
+                  "//8 Ответ пришёл быстрее 2000 мс, лимит в константе и в названии теста.",
+                  "const limit = 2000;",
+                  "pm.test(`Answer came in faster than ${limit} ms`, () => {",
+                  "    pm.expect(pm.response.responseTime).to.be.below(limit);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "id": "30a06d51-cb90-4c23-afee-74c4f6cb8b63",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/rates?base=GBP&quotes=EUR,ILS,USD",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "rates"
+              ],
+              "query": [
+                {
+                  "key": "base",
+                  "value": "GBP"
+                },
+                {
+                  "key": "quotes",
+                  "value": "EUR,ILS,USD"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Unknown currency XYZ is refused-My Tests",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "//1 Статус 422",
+                  "pm.test(\"Status code is 422\", function () {",
+                  "    pm.response.to.have.status(422);",
+                  "});",
+                  "",
+                  "//2 Ответ это JSON.",
+                  "pm.test(\"Response is JSON\", function () {",
+                  "    pm.response.to.be.json;",
+                  "});",
+                  "",
+                  "const body = pm.response.json();",
+                  "",
+                  "//3 Ответ это объект, а не список.",
+                  "pm.test('Response is an object', function () {",
+                  "    pm.expect(body).to.be.an('object');",
+                  "});",
+                  "",
+                  "//4 В ответе есть поле message.",
+                  "pm.test('Response has a message field', function () {",
+                  "    pm.expect(body).to.have.property('message');",
+                  "});",
+                  "",
+                  "//5 message это текст.",
+                  "pm.test('Message is a string', function () {",
+                  "    pm.expect(body.message).to.be.a('string');",
+                  "});",
+                  "",
+                  "//6 message содержит XYZ.",
+                  "pm.test('Message contains XYZ', function () {",
+                  "    pm.expect(body.message).to.include('XYZ');",
+                  "});",
+                  "",
+                  "//7 В ответе нет поля rate.",
+                  "pm.test('Response does not contain rate field', function () {",
+                  "    pm.expect(body).to.not.have.property('rate');",
+                  "});",
+                  "",
+                  "//8 Ответ пришёл быстрее 2000 мс, лимит в константе и в названии теста.",
+                  "const limit = 2000;",
+                  "pm.test(`Answer came in faster than ${limit} ms`, () => {",
+                  "    pm.expect(pm.response.responseTime).to.be.below(limit);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "id": "82e3610a-40e2-46a3-ae8d-f1910ee5517d",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/rates?base=USD&quotes=XYZ",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "rates"
+              ],
+              "query": [
+                {
+                  "key": "base",
+                  "value": "USD"
+                },
+                {
+                  "key": "quotes",
+                  "value": "XYZ"
+                }
+              ]
+            }
+          },
+          "response": []
+        }
+      ],
+      "id": "c35e0bda-4110-4d7f-84b4-0f3130a3edc2",
+      "description": "**What this folder checks:** the exact call the app makes when it opens: today's rates from EUR to the app's 7 other currencies. It checks the answer has the right shape, all 7 currencies, positive rates and a fresh date. It saves the EUR to USD and EUR to ILS rates for folder 3.\n\nType: positive. Plan cases API-01 to API-04 (REQ-09, REQ-10)."
+    },
+    {
+      "name": "2. One currency and all currencies",
+      "item": [
+        {
+          "name": "Get EUR to ILS only",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "",
+                  "pm.test('Status is 200 OK', () => {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('Answer has exactly one row', () => {",
+                  "    pm.expect(body).to.be.an('array').with.lengthOf(1);",
+                  "});",
+                  "",
+                  "pm.test('The row is EUR to ILS', () => {",
+                  "    pm.expect(body[0].base).to.eql('EUR');",
+                  "    pm.expect(body[0].quote).to.eql('ILS');",
+                  "});",
+                  "",
+                  "pm.test('The rate is a positive number', () => {",
+                  "    pm.expect(body[0].rate).to.be.a('number').and.above(0);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "id": "5ab9be3b-1215-4817-ab61-514217ad4a7a",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/rates?base=EUR&quotes=ILS",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "rates"
+              ],
+              "query": [
+                {
+                  "key": "base",
+                  "value": "EUR"
+                },
+                {
+                  "key": "quotes",
+                  "value": "ILS"
+                }
+              ]
+            },
+            "description": "API-05. Expected: 200 and exactly one row, EUR to ILS, with a positive rate."
+          },
+          "response": []
+        },
+        {
+          "name": "Get rates with no parameters",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "const appCurrencies = pm.collectionVariables.get('appCurrencies').split(',');",
+                  "",
+                  "pm.test('Status is 200 OK', () => {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('Answer is a list with more than 7 rows', () => {",
+                  "    pm.expect(body).to.be.an('array');",
+                  "    pm.expect(body.length).to.be.above(appCurrencies.length);",
+                  "});",
+                  "",
+                  "pm.test('Base defaults to EUR', () => {",
+                  "    body.forEach(row => pm.expect(row.base).to.eql('EUR'));",
+                  "});",
+                  "",
+                  "pm.test('All app currencies are in the list', () => {",
+                  "    const quotes = body.map(row => row.quote);",
+                  "    appCurrencies.forEach(code => pm.expect(quotes, code).to.include(code));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "id": "407c0758-c3e3-45f9-b96c-02f611e59a64",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/rates",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "rates"
+              ]
+            },
+            "description": "API-09. Edge case: no base and no quotes. Seen on 2026-12-14: 200 with every currency the API knows, from EUR. Expected: 200, a long list from EUR that includes all 7 app currencies."
+          },
+          "response": []
+        }
+      ],
+      "id": "ba1fa569-d804-48eb-972c-6822f502d0f1",
+      "description": "**What this folder checks:** that the API answers smaller and larger requests correctly: only one currency (ILS), and no parameters at all (every currency it knows). The app's 7 currencies must be in the full list.\n\nType: positive and edge case. Plan cases API-05 and API-09 (REQ-09)."
+    },
+    {
+      "name": "3. Cross rates match the app's math",
+      "item": [
+        {
+          "name": "Get USD to ILS and compare with the app's math",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "const eurUsd = Number(pm.collectionVariables.get('eurUsd'));",
+                  "const eurIls = Number(pm.collectionVariables.get('eurIls'));",
+                  "",
+                  "pm.test('Status is 200 OK', () => {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('The row is USD to ILS', () => {",
+                  "    pm.expect(body).to.be.an('array').with.lengthOf(1);",
+                  "    pm.expect(body[0].base).to.eql('USD');",
+                  "    pm.expect(body[0].quote).to.eql('ILS');",
+                  "});",
+                  "",
+                  "pm.test('Rates from folder 1 are saved (run folder 1 first)', () => {",
+                  "    pm.expect(eurUsd, 'eurUsd').to.be.above(0);",
+                  "    pm.expect(eurIls, 'eurIls').to.be.above(0);",
+                  "});",
+                  "",
+                  "if (eurUsd > 0 && eurIls > 0) {",
+                  "    const appRate = eurIls / eurUsd;",
+                  "    const apiRate = body[0].rate;",
+                  "    const diff = Math.abs(apiRate - appRate) / apiRate;",
+                  "    console.log(`API USD->ILS ${apiRate}, app math ${appRate.toFixed(4)}, difference ${(diff * 100).toFixed(3)}%`);",
+                  "    pm.test('API rate and app math agree within 0.5%', () => {",
+                  "        pm.expect(diff).to.be.below(0.005);",
+                  "    });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "id": "19ea3156-1dc9-4dde-9daf-b6e6b2a58ab1",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/rates?base=USD&quotes=ILS",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "rates"
+              ],
+              "query": [
+                {
+                  "key": "base",
+                  "value": "USD"
+                },
+                {
+                  "key": "quotes",
+                  "value": "ILS"
+                }
+              ]
+            },
+            "description": "API-06. Expected: 200, one row USD to ILS, and its rate within 0.5% of eurIls / eurUsd saved by folder 1."
+          },
+          "response": []
+        }
+      ],
+      "id": "0891e571-afb7-42c6-b57f-5e31e5414380",
+      "description": "**What this folder checks:** that the app's way of converting is right. The app downloads rates from EUR only and works out other pairs itself (for example USD to ILS = EUR to ILS divided by EUR to USD). Here we ask the API for USD to ILS directly and compare it with the rate worked out from folder 1. They must agree within 0.5%.\n\nType: positive. Run folder 1 first. Plan case API-06 (REQ-10, REQ-11)."
+    },
+    {
+      "name": "4. Bad requests are refused",
+      "item": [
+        {
+          "name": "Unknown quote currency XXX",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 422 Unprocessable', () => {",
+                  "    pm.response.to.have.status(422);",
+                  "});",
+                  "",
+                  "pm.test('Error message names the invalid currency', () => {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.message).to.include('invalid currency');",
+                  "    pm.expect(body.message).to.include('XXX');",
+                  "});",
+                  "",
+                  "pm.test('No rates are returned', () => {",
+                  "    pm.expect(pm.response.json()).to.not.be.an('array');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "id": "622d3253-2e34-4444-b1db-f0de2007590c",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/rates?base=EUR&quotes=XXX",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "rates"
+              ],
+              "query": [
+                {
+                  "key": "base",
+                  "value": "EUR"
+                },
+                {
+                  "key": "quotes",
+                  "value": "XXX"
+                }
+              ]
+            },
+            "description": "API-07. Expected: 422 with a JSON message saying the currency is invalid, and no rates."
+          },
+          "response": []
+        },
+        {
+          "name": "Unknown base currency XXX",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 422 Unprocessable', () => {",
+                  "    pm.response.to.have.status(422);",
+                  "});",
+                  "",
+                  "pm.test('Error message names the invalid currency', () => {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.message).to.include('invalid currency');",
+                  "    pm.expect(body.message).to.include('XXX');",
+                  "});",
+                  "",
+                  "pm.test('No rates are returned', () => {",
+                  "    pm.expect(pm.response.json()).to.not.be.an('array');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "id": "c5de3a2c-9fe4-463b-86f7-9a0808cfc5b1",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/rates?base=XXX&quotes=USD",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "rates"
+              ],
+              "query": [
+                {
+                  "key": "base",
+                  "value": "XXX"
+                },
+                {
+                  "key": "quotes",
+                  "value": "USD"
+                }
+              ]
+            },
+            "description": "API-08. Expected: 422 with a JSON message saying the currency is invalid, and no rates."
+          },
+          "response": []
+        },
+        {
+          "name": "Wrong address /ratez",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 404 Not Found', () => {",
+                  "    pm.response.to.have.status(404);",
+                  "});",
+                  "",
+                  "pm.test('Error message says not found', () => {",
+                  "    pm.expect(pm.response.json().message).to.eql('not found');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "id": "b5a830dc-e102-4317-bf8a-1a9368403c4b",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/ratez?base=EUR&quotes=USD",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "ratez"
+              ],
+              "query": [
+                {
+                  "key": "base",
+                  "value": "EUR"
+                },
+                {
+                  "key": "quotes",
+                  "value": "USD"
+                }
+              ]
+            },
+            "description": "API-10. Expected: 404 with the JSON message \"not found\"."
+          },
+          "response": []
+        }
+      ],
+      "id": "f2d2487b-1d34-4374-b4a5-7b859135dd7c",
+      "description": "**What this folder checks:** that the API refuses wrong requests with a clear error instead of wrong numbers: an unknown currency code (as a quote and as a base) and a wrong address. The app relies on this to show \"Exchange rates are unavailable\" rather than a bad total.\n\nType: negative. Seen on 2026-12-14: unknown currency gives 422 \"invalid currency: XXX\", wrong path gives 404 \"not found\". Plan cases API-07, API-08, API-10 (REQ-12)."
+    },
+    {
+      "name": "5. Own API (Cloudflare Workers)",
+      "item": [
+        {
+          "name": "5.0 Log in and save tokens",
+          "item": [
+            {
+              "name": "Log in as admin (POST /auth/token)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "let body = {};",
+                      "try { body = pm.response.json(); } catch (e) { body = {}; }",
+                      "",
+                      "pm.test('Status is 200 OK', () => {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "",
+                      "pm.test('Answer has a token, expiresIn 3600 and role admin', () => {",
+                      "    pm.expect(body.token).to.be.a('string').and.not.empty;",
+                      "    pm.expect(body.expiresIn).to.eql(3600);",
+                      "    pm.expect(body.role).to.eql('admin');",
+                      "});",
+                      "",
+                      "// Save the token for the next requests",
+                      "if (body.token) pm.collectionVariables.set('adminToken', body.token);"
+                    ]
+                  }
+                }
+              ],
+              "id": "2595d361-37d3-4d6b-83b7-8ce336c68ffb",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"username\": \"admin\",\n  \"password\": \"{{adminPassword}}\"\n}"
+                },
+                "url": {
+                  "raw": "{{apiUrl}}/auth/token",
+                  "host": [
+                    "{{apiUrl}}"
+                  ],
+                  "path": [
+                    "auth",
+                    "token"
+                  ]
+                },
+                "description": "Logs in as admin. Expected: 200 with token, expiresIn 3600 and role admin. The test saves the token in the collection variable adminToken."
+              },
+              "response": []
+            },
+            {
+              "name": "Log in as demo user (POST /auth/token)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "let body = {};",
+                      "try { body = pm.response.json(); } catch (e) { body = {}; }",
+                      "",
+                      "pm.test('Status is 200 OK', () => {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "",
+                      "pm.test('Answer has a token and role user', () => {",
+                      "    pm.expect(body.token).to.be.a('string').and.not.empty;",
+                      "    pm.expect(body.role).to.eql('user');",
+                      "});",
+                      "",
+                      "if (body.token) pm.collectionVariables.set('demoToken', body.token);"
+                    ]
+                  }
+                }
+              ],
+              "id": "d22ef9c6-8551-44e0-8b68-a22f7557d685",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"username\": \"demo\",\n  \"password\": \"{{demoPassword}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{apiUrl}}/auth/token",
+                  "host": [
+                    "{{apiUrl}}"
+                  ],
+                  "path": [
+                    "auth",
+                    "token"
+                  ]
+                },
+                "description": "Logs in as the test user demo (role user). Its password is not published; it comes from the environment variable demoPassword. Expected: 200 with token and role user. Saves demoToken."
+              },
+              "response": []
+            },
+            {
+              "name": "Wrong password is refused (POST /auth/token)",
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "exec": [
+                      "// Build a wrong password at run time, so no password-like text is stored in this public workspace.",
+                      "pm.variables.set('wrongPassword', ['not', 'the', 'right', 'one'].join('-'));"
+                    ],
+                    "type": "text/javascript"
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('Status is 401 Unauthorized', () => {",
+                      "    pm.response.to.have.status(401);",
+                      "});",
+                      "",
+                      "pm.test('Error format is problem+json with code BAD_CREDENTIALS', () => {",
+                      "    pm.expect(pm.response.headers.get('Content-Type')).to.include('application/problem+json');",
+                      "    pm.expect(pm.response.json().code).to.eql('BAD_CREDENTIALS');",
+                      "});",
+                      "",
+                      "pm.test('No token in the answer', () => {",
+                      "    pm.expect(pm.response.json()).to.not.have.property('token');",
+                      "});"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "id": "0f0109e7-9b4d-4495-a924-5f9a9edfeaf7",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"username\": \"admin\",\n  \"password\": \"{{wrongPassword}}\"\n}"
+                },
+                "url": {
+                  "raw": "{{apiUrl}}/auth/token",
+                  "host": [
+                    "{{apiUrl}}"
+                  ],
+                  "path": [
+                    "auth",
+                    "token"
+                  ]
+                },
+                "description": "Negative. Logs in as admin with a wrong password, built in the pre-request script (variable wrongPassword) so no password-like text is stored in this public workspace. Expected: 401, code BAD_CREDENTIALS, no token."
+              },
+              "response": []
+            }
+          ],
+          "id": "006d355b-69fa-4926-9332-4b6aa8f1bf5c",
+          "description": "**What this folder checks:** logging in works for both users and returns a token valid for 1 hour. Saves adminToken and demoToken for the next folders. Run this folder first.\n\nType: positive. Method: POST."
+        },
+        {
+          "name": "5.1 API is alive",
+          "item": [
+            {
+              "name": "Health check (GET /health)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status is 200 OK', () => {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "",
+                      "pm.test('API and database are ok', () => {",
+                      "    const body = pm.response.json();",
+                      "    pm.expect(body.status).to.eql('ok');",
+                      "    pm.expect(body.db).to.eql('ok');",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "id": "dce8a2cb-dfc8-405a-adb7-ce9ec5cb6d99",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{apiUrl}}/health",
+                  "host": [
+                    "{{apiUrl}}"
+                  ],
+                  "path": [
+                    "health"
+                  ]
+                },
+                "description": "Expected: 200 with status ok and db ok."
+              },
+              "response": []
+            },
+            {
+              "name": "Version (GET /version)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status is 200 OK', () => {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "",
+                      "pm.test('Version looks like 1.2.3', () => {",
+                      "    pm.expect(pm.response.json().version).to.match(/^\\d+\\.\\d+\\.\\d+$/);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "id": "04fe73d8-fd2e-4d0e-86cf-8af03ab29bd0",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{apiUrl}}/version",
+                  "host": [
+                    "{{apiUrl}}"
+                  ],
+                  "path": [
+                    "version"
+                  ]
+                },
+                "description": "Expected: 200 with version in the form major.minor.patch."
+              },
+              "response": []
+            }
+          ],
+          "id": "34f59153-7bca-43df-966c-38cde97589e5",
+          "description": "**What this folder checks:** the API answers and its database works (health), and which version is deployed.\n\nType: positive smoke test. Method: GET. No token needed."
+        },
+        {
+          "name": "5.2 Currencies: create, read, update, delete",
+          "item": [
+            {
+              "name": "Add currency SEK (POST /currencies)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const code = pm.collectionVariables.get('testCurrency');",
+                      "let body = {};",
+                      "try { body = pm.response.json(); } catch (e) { body = {}; }",
+                      "",
+                      "pm.test('Status is 201 Created', () => {",
+                      "    pm.response.to.have.status(201);",
+                      "});",
+                      "",
+                      "pm.test('Location header points to the new currency', () => {",
+                      "    pm.expect(pm.response.headers.get('Location')).to.match(new RegExp(`/currencies/${code}$`));",
+                      "});",
+                      "",
+                      "pm.test('Answer is the new currency, enabled and not default', () => {",
+                      "    pm.expect(body.code).to.eql(code);",
+                      "    pm.expect(body.enabled).to.eql(true);",
+                      "    pm.expect(body.isDefault).to.eql(false);",
+                      "});",
+                      "",
+                      "pm.test('Name was filled in from Frankfurter', () => {",
+                      "    pm.expect(body.name).to.be.a('string').and.not.empty;",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "id": "38e82fd5-42c6-4632-afb6-d9ac1c78d8d8",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"code\": \"{{testCurrency}}\",\n  \"decimals\": 2,\n  \"decimalSeparator\": \",\",\n  \"groupSeparator\": \" \"\n}"
+                },
+                "url": {
+                  "raw": "{{apiUrl}}/currencies",
+                  "host": [
+                    "{{apiUrl}}"
+                  ],
+                  "path": [
+                    "currencies"
+                  ]
+                },
+                "description": "Adds Swedish krona. The API checks the code with Frankfurter and takes the name from there. Expected: 201, Location header, enabled true, isDefault false."
+              },
+              "response": []
+            },
+            {
+              "name": "Read currency SEK (GET /currencies/{code})",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const code = pm.collectionVariables.get('testCurrency');",
+                      "",
+                      "pm.test('Status is 200 OK', () => {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "",
+                      "pm.test('It is the currency we added, with its separators', () => {",
+                      "    const body = pm.response.json();",
+                      "    pm.expect(body.code).to.eql(code);",
+                      "    pm.expect(body.decimalSeparator).to.eql(',');",
+                      "    pm.expect(body.groupSeparator).to.eql(' ');",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "id": "8a48c135-1b88-4dbd-b843-131f597cdbcd",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{apiUrl}}/currencies/{{testCurrency}}",
+                  "host": [
+                    "{{apiUrl}}"
+                  ],
+                  "path": [
+                    "currencies",
+                    "{{testCurrency}}"
+                  ]
+                },
+                "description": "Expected: 200 and the same currency we created in the previous request."
+              },
+              "response": []
+            },
+            {
+              "name": "Replace currency SEK (PUT /currencies/{code})",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status is 200 OK', () => {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "",
+                      "pm.test('All fields have the new values', () => {",
+                      "    const body = pm.response.json();",
+                      "    pm.expect(body.name).to.eql('Swedish krona');",
+                      "    pm.expect(body.decimals).to.eql(2);",
+                      "    pm.expect(body.decimalSeparator).to.eql('.');",
+                      "    pm.expect(body.groupSeparator).to.eql(',');",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "id": "52363731-5053-479b-a2ec-46bb1d015deb",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Swedish krona\",\n  \"decimals\": 2,\n  \"decimalSeparator\": \".\",\n  \"groupSeparator\": \",\",\n  \"enabled\": true\n}"
+                },
+                "url": {
+                  "raw": "{{apiUrl}}/currencies/{{testCurrency}}",
+                  "host": [
+                    "{{apiUrl}}"
+                  ],
+                  "path": [
+                    "currencies",
+                    "{{testCurrency}}"
+                  ]
+                },
+                "description": "PUT sends every editable field and replaces them all. Expected: 200 and the new name and separators."
+              },
+              "response": []
+            },
+            {
+              "name": "Switch off currency SEK (PATCH /currencies/{code})",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status is 200 OK', () => {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "",
+                      "pm.test('Only enabled changed, the name stayed', () => {",
+                      "    const body = pm.response.json();",
+                      "    pm.expect(body.enabled).to.eql(false);",
+                      "    pm.expect(body.name).to.eql('Swedish krona');",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "id": "b31fa2f1-53ca-4cf2-ac77-78084e83485e",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"enabled\": false\n}"
+                },
+                "url": {
+                  "raw": "{{apiUrl}}/currencies/{{testCurrency}}",
+                  "host": [
+                    "{{apiUrl}}"
+                  ],
+                  "path": [
+                    "currencies",
+                    "{{testCurrency}}"
+                  ]
+                },
+                "description": "PATCH sends only the field that changes. Expected: 200, enabled false, other fields unchanged."
+              },
+              "response": []
+            },
+            {
+              "name": "Delete currency SEK (DELETE /currencies/{code})",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status is 204 No Content', () => {",
+                      "    pm.response.to.have.status(204);",
+                      "});",
+                      "",
+                      "pm.test('Answer has no body', () => {",
+                      "    pm.expect(pm.response.text()).to.eql('');",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "id": "a8c56b23-98ab-4b7d-92f2-44cd40c6af55",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "DELETE",
+                "header": [],
+                "url": {
+                  "raw": "{{apiUrl}}/currencies/{{testCurrency}}",
+                  "host": [
+                    "{{apiUrl}}"
+                  ],
+                  "path": [
+                    "currencies",
+                    "{{testCurrency}}"
+                  ]
+                },
+                "description": "Expected: 204 with an empty body."
+              },
+              "response": []
+            },
+            {
+              "name": "Deleted currency SEK is gone (GET /currencies/{code})",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status is 404 Not Found', () => {",
+                      "    pm.response.to.have.status(404);",
+                      "});",
+                      "",
+                      "pm.test('Code is CURRENCY_NOT_FOUND', () => {",
+                      "    pm.expect(pm.response.json().code).to.eql('CURRENCY_NOT_FOUND');",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "id": "14c81c52-b3bb-451a-82bf-d39c4e1ffbed",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{apiUrl}}/currencies/{{testCurrency}}",
+                  "host": [
+                    "{{apiUrl}}"
+                  ],
+                  "path": [
+                    "currencies",
+                    "{{testCurrency}}"
+                  ]
+                },
+                "description": "Checks the DELETE really worked. Expected: 404, code CURRENCY_NOT_FOUND."
+              },
+              "response": []
+            }
+          ],
+          "id": "6d8a8e85-33a8-4e41-ac8e-ffc928d9552e",
+          "description": "**What this folder checks:** the full life of one currency, in order: add SEK (POST), read it (GET), replace all its fields (PUT), switch it off (PATCH), delete it (DELETE), and check it is gone (GET gives 404). The code SEK is in the variable testCurrency.\n\nType: positive flow. Methods: POST, GET, PUT, PATCH, DELETE. Needs adminToken from 5.0."
+        },
+        {
+          "name": "5.3 Currencies: refused requests",
+          "item": [
+            {
+              "name": "Add unknown currency XYZ: 422 (POST /currencies)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status is 422 Unprocessable', () => {",
+                      "    pm.response.to.have.status(422);",
+                      "});",
+                      "",
+                      "pm.test('Code is CURRENCY_UNKNOWN and the field is code', () => {",
+                      "    const body = pm.response.json();",
+                      "    pm.expect(body.code).to.eql('CURRENCY_UNKNOWN');",
+                      "    pm.expect(body.errors[0].field).to.eql('code');",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "id": "5827ce65-84b0-49db-bf23-edec193edee5",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"code\": \"XYZ\",\n  \"decimals\": 2,\n  \"decimalSeparator\": \".\",\n  \"groupSeparator\": \",\"\n}"
+                },
+                "url": {
+                  "raw": "{{apiUrl}}/currencies",
+                  "host": [
+                    "{{apiUrl}}"
+                  ],
+                  "path": [
+                    "currencies"
+                  ]
+                },
+                "description": "XYZ has the right format but Frankfurter does not know it. Expected: 422, code CURRENCY_UNKNOWN."
+              },
+              "response": []
+            },
+            {
+              "name": "Add USD again: 409 (POST /currencies)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status is 409 Conflict', () => {",
+                      "    pm.response.to.have.status(409);",
+                      "});",
+                      "",
+                      "pm.test('Code is CURRENCY_EXISTS', () => {",
+                      "    pm.expect(pm.response.json().code).to.eql('CURRENCY_EXISTS');",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "id": "5d0c06e6-dd82-460f-a625-4a6a3bca131d",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"code\": \"USD\",\n  \"decimals\": 2,\n  \"decimalSeparator\": \".\",\n  \"groupSeparator\": \",\"\n}"
+                },
+                "url": {
+                  "raw": "{{apiUrl}}/currencies",
+                  "host": [
+                    "{{apiUrl}}"
+                  ],
+                  "path": [
+                    "currencies"
+                  ]
+                },
+                "description": "USD is already in the list. Expected: 409, code CURRENCY_EXISTS."
+              },
+              "response": []
+            },
+            {
+              "name": "Add lowercase code usd: 400 (POST /currencies)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status is 400 Bad Request', () => {",
+                      "    pm.response.to.have.status(400);",
+                      "});",
+                      "",
+                      "pm.test('Code is CODE_FORMAT', () => {",
+                      "    pm.expect(pm.response.json().code).to.eql('CODE_FORMAT');",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "id": "0e14c603-cf12-4fa4-ba17-77d5691a750a",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"code\": \"usd\",\n  \"decimals\": 2,\n  \"decimalSeparator\": \".\",\n  \"groupSeparator\": \",\"\n}"
+                },
+                "url": {
+                  "raw": "{{apiUrl}}/currencies",
+                  "host": [
+                    "{{apiUrl}}"
+                  ],
+                  "path": [
+                    "currencies"
+                  ]
+                },
+                "description": "A code must be 3 capital letters. Expected: 400, code CODE_FORMAT."
+              },
+              "response": []
+            },
+            {
+              "name": "Add currency with no token: 401 (POST /currencies)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status is 401 Unauthorized', () => {",
+                      "    pm.response.to.have.status(401);",
+                      "});",
+                      "",
+                      "pm.test('Code is TOKEN_MISSING', () => {",
+                      "    pm.expect(pm.response.json().code).to.eql('TOKEN_MISSING');",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "id": "c92d95bb-dde0-44cc-a0b2-fdedd1b1f0f0",
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"code\": \"NOK\",\n  \"decimals\": 2,\n  \"decimalSeparator\": \",\",\n  \"groupSeparator\": \" \"\n}"
+                },
+                "url": {
+                  "raw": "{{apiUrl}}/currencies",
+                  "host": [
+                    "{{apiUrl}}"
+                  ],
+                  "path": [
+                    "currencies"
+                  ]
+                },
+                "description": "No Authorization header at all. Expected: 401, code TOKEN_MISSING."
+              },
+              "response": []
+            },
+            {
+              "name": "Add currency with a fake token: 401 (POST /currencies)",
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "exec": [
+                      "// Build a made-up token at run time, so no token-like text is stored in this public workspace.",
+                      "pm.variables.set('fakeToken', ['made', 'up', 'value'].join('-'));"
+                    ],
+                    "type": "text/javascript"
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('Status is 401 Unauthorized', () => {",
+                      "    pm.response.to.have.status(401);",
+                      "});",
+                      "",
+                      "pm.test('Code is TOKEN_INVALID', () => {",
+                      "    pm.expect(pm.response.json().code).to.eql('TOKEN_INVALID');",
+                      "});"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "id": "df6ebae1-f2f6-4f35-9049-5490017a2854",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{fakeToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"code\": \"NOK\",\n  \"decimals\": 2,\n  \"decimalSeparator\": \",\",\n  \"groupSeparator\": \" \"\n}"
+                },
+                "url": {
+                  "raw": "{{apiUrl}}/currencies",
+                  "host": [
+                    "{{apiUrl}}"
+                  ],
+                  "path": [
+                    "currencies"
+                  ]
+                },
+                "description": "Sends a made-up token that our API never issued. The value is built in the pre-request script (variable fakeToken), not stored in the request, so Postman's secret scanner in this public workspace has nothing to flag. Expected: 401, code TOKEN_INVALID."
+              },
+              "response": []
+            },
+            {
+              "name": "Add currency as demo user: 403 (POST /currencies)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status is 403 Forbidden', () => {",
+                      "    pm.response.to.have.status(403);",
+                      "});",
+                      "",
+                      "pm.test('Code is FORBIDDEN_ROLE', () => {",
+                      "    pm.expect(pm.response.json().code).to.eql('FORBIDDEN_ROLE');",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "id": "549d3948-df1f-4891-acb4-a52ea63ebf4a",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{demoToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"code\": \"NOK\",\n  \"decimals\": 2,\n  \"decimalSeparator\": \",\",\n  \"groupSeparator\": \" \"\n}"
+                },
+                "url": {
+                  "raw": "{{apiUrl}}/currencies",
+                  "host": [
+                    "{{apiUrl}}"
+                  ],
+                  "path": [
+                    "currencies"
+                  ]
+                },
+                "description": "The token is real, but the demo user (role user) may not change currencies. Expected: 403, code FORBIDDEN_ROLE."
+              },
+              "response": []
+            },
+            {
+              "name": "Delete default currency USD: 409 (DELETE /currencies/USD)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status is 409 Conflict', () => {",
+                      "    pm.response.to.have.status(409);",
+                      "});",
+                      "",
+                      "pm.test('Code is CURRENCY_IS_DEFAULT', () => {",
+                      "    pm.expect(pm.response.json().code).to.eql('CURRENCY_IS_DEFAULT');",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "id": "766e4659-f9c9-41db-af89-6c783e3485d4",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "DELETE",
+                "header": [],
+                "url": {
+                  "raw": "{{apiUrl}}/currencies/USD",
+                  "host": [
+                    "{{apiUrl}}"
+                  ],
+                  "path": [
+                    "currencies",
+                    "USD"
+                  ]
+                },
+                "description": "USD is the default currency and cannot be deleted. Expected: 409, code CURRENCY_IS_DEFAULT."
+              },
+              "response": []
+            },
+            {
+              "name": "Change a currency not in the list: 404 (PATCH /currencies/QQQ)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status is 404 Not Found', () => {",
+                      "    pm.response.to.have.status(404);",
+                      "});",
+                      "",
+                      "pm.test('Code is CURRENCY_NOT_FOUND', () => {",
+                      "    pm.expect(pm.response.json().code).to.eql('CURRENCY_NOT_FOUND');",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "id": "7de9c268-cc44-4485-8b43-dd423073a4eb",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"enabled\": false\n}"
+                },
+                "url": {
+                  "raw": "{{apiUrl}}/currencies/QQQ",
+                  "host": [
+                    "{{apiUrl}}"
+                  ],
+                  "path": [
+                    "currencies",
+                    "QQQ"
+                  ]
+                },
+                "description": "QQQ is written correctly but is not in our list. Expected: 404, code CURRENCY_NOT_FOUND."
+              },
+              "response": []
+            },
+            {
+              "name": "Wrong method on the list: 405 (DELETE /currencies)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status is 405 Method Not Allowed', () => {",
+                      "    pm.response.to.have.status(405);",
+                      "});",
+                      "",
+                      "pm.test('Allow header lists GET and POST', () => {",
+                      "    const allow = pm.response.headers.get('Allow');",
+                      "    pm.expect(allow).to.include('GET');",
+                      "    pm.expect(allow).to.include('POST');",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "id": "51378741-13ae-4702-b6e5-ad750978957e",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "DELETE",
+                "header": [],
+                "url": {
+                  "raw": "{{apiUrl}}/currencies",
+                  "host": [
+                    "{{apiUrl}}"
+                  ],
+                  "path": [
+                    "currencies"
+                  ]
+                },
+                "description": "Deleting the whole list is not supported. Expected: 405 and an Allow header with GET, POST."
+              },
+              "response": []
+            }
+          ],
+          "id": "e99cf637-32bd-4194-82bc-a5ba7ac3be6f",
+          "description": "**What this folder checks:** the API refuses wrong currency changes with the right status and code: a currency Frankfurter does not know (XYZ), a duplicate (USD), a badly written code (usd), no token, a made-up token, the demo user's token, deleting the default currency, a currency that is not in the list, and a wrong method.\n\nType: negative. Codes: 400, 401, 403, 404, 405, 409, 422."
+        },
+        {
+          "name": "5.4 Tip calculation",
+          "item": [
+            {
+              "name": "Calculate 321 USD, 10%, 2 people (POST /calculate)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const body = pm.response.json();",
+                      "",
+                      "pm.test('Status is 200 OK', () => {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "",
+                      "pm.test('Amounts are the same as on the site', () => {",
+                      "    pm.expect(body.tipAmount).to.be.closeTo(32.1, 0.001);",
+                      "    pm.expect(body.total).to.be.closeTo(353.1, 0.001);",
+                      "    pm.expect(body.tipPerPerson).to.be.closeTo(16.05, 0.001);",
+                      "    pm.expect(body.totalPerPerson).to.be.closeTo(176.55, 0.001);",
+                      "});",
+                      "",
+                      "pm.test('Total is written the USD way: 353.10', () => {",
+                      "    pm.expect(body.formatted.total).to.eql('353.10');",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "id": "f9140a2e-7715-46fe-8b91-4088b824bd2e",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"bill\": 321,\n  \"tipPercent\": 10,\n  \"people\": 2,\n  \"currency\": \"USD\"\n}"
+                },
+                "url": {
+                  "raw": "{{apiUrl}}/calculate",
+                  "host": [
+                    "{{apiUrl}}"
+                  ],
+                  "path": [
+                    "calculate"
+                  ]
+                },
+                "description": "Same example as the site's unit tests. Expected: 200, tip 32.10, total 353.10, per person 16.05 and 176.55."
+              },
+              "response": []
+            },
+            {
+              "name": "Calculate in HUF without decimals (POST /calculate)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const body = pm.response.json();",
+                      "",
+                      "pm.test('Status is 200 OK', () => {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "",
+                      "pm.test('Total is 11500 and written without decimals: 11 500', () => {",
+                      "    pm.expect(body.total).to.be.closeTo(11500, 0.001);",
+                      "    pm.expect(body.formatted.total).to.eql('11 500');",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "id": "9280ab95-381e-4b9c-b1a3-ae657a3e0846",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"bill\": 10000,\n  \"tipPercent\": 15,\n  \"people\": 1,\n  \"currency\": \"HUF\"\n}"
+                },
+                "url": {
+                  "raw": "{{apiUrl}}/calculate",
+                  "host": [
+                    "{{apiUrl}}"
+                  ],
+                  "path": [
+                    "calculate"
+                  ]
+                },
+                "description": "Forints are written with a space between groups and no decimals. Expected: 200, total 11500, formatted \"11 500\"."
+              },
+              "response": []
+            },
+            {
+              "name": "Calculate and convert USD to ILS (POST /calculate)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const body = pm.response.json();",
+                      "",
+                      "pm.test('Status is 200 OK', () => {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "",
+                      "pm.test('Converted block is in ILS with a positive rate and a date', () => {",
+                      "    pm.expect(body.converted.currency).to.eql('ILS');",
+                      "    pm.expect(body.converted.rate).to.be.a('number').and.above(0);",
+                      "    pm.expect(body.converted.rateDate).to.match(/^\\d{4}-\\d{2}-\\d{2}$/);",
+                      "});",
+                      "",
+                      "pm.test('Converted total = total x rate', () => {",
+                      "    pm.expect(body.converted.total).to.be.closeTo(body.total * body.converted.rate, 0.01);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "id": "124a139c-cec5-4ab8-9bc4-7ad04d4aab0a",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"bill\": 321,\n  \"tipPercent\": 10,\n  \"people\": 2,\n  \"currency\": \"USD\",\n  \"convertTo\": \"ILS\"\n}"
+                },
+                "url": {
+                  "raw": "{{apiUrl}}/calculate",
+                  "host": [
+                    "{{apiUrl}}"
+                  ],
+                  "path": [
+                    "calculate"
+                  ]
+                },
+                "description": "Uses today's Frankfurter rate. Expected: 200 and a converted block in ILS where converted total equals total times rate."
+              },
+              "response": []
+            },
+            {
+              "name": "Tip 101%: 422 (POST /calculate)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status is 422 Unprocessable', () => {",
+                      "    pm.response.to.have.status(422);",
+                      "});",
+                      "",
+                      "pm.test('Code is TIP_OUT_OF_RANGE for field tipPercent', () => {",
+                      "    const body = pm.response.json();",
+                      "    pm.expect(body.code).to.eql('TIP_OUT_OF_RANGE');",
+                      "    pm.expect(body.errors[0].field).to.eql('tipPercent');",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "id": "6d220a31-699c-404c-92b1-1a938c2f0ef0",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"bill\": 100,\n  \"tipPercent\": 101,\n  \"people\": 1,\n  \"currency\": \"USD\"\n}"
+                },
+                "url": {
+                  "raw": "{{apiUrl}}/calculate",
+                  "host": [
+                    "{{apiUrl}}"
+                  ],
+                  "path": [
+                    "calculate"
+                  ]
+                },
+                "description": "Tip must be 0 to 100%. Expected: 422, code TIP_OUT_OF_RANGE."
+              },
+              "response": []
+            },
+            {
+              "name": "6 people: 422 (POST /calculate)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status is 422 Unprocessable', () => {",
+                      "    pm.response.to.have.status(422);",
+                      "});",
+                      "",
+                      "pm.test('Code is PEOPLE_OUT_OF_RANGE', () => {",
+                      "    pm.expect(pm.response.json().code).to.eql('PEOPLE_OUT_OF_RANGE');",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "id": "1b19b09c-2194-4b2e-8d92-00a45d5b4639",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"bill\": 100,\n  \"tipPercent\": 10,\n  \"people\": 6,\n  \"currency\": \"USD\"\n}"
+                },
+                "url": {
+                  "raw": "{{apiUrl}}/calculate",
+                  "host": [
+                    "{{apiUrl}}"
+                  ],
+                  "path": [
+                    "calculate"
+                  ]
+                },
+                "description": "The bill can be split between 1 and 5 people. Expected: 422, code PEOPLE_OUT_OF_RANGE."
+              },
+              "response": []
+            },
+            {
+              "name": "People as text \"two\": 400 (POST /calculate)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status is 400 Bad Request', () => {",
+                      "    pm.response.to.have.status(400);",
+                      "});",
+                      "",
+                      "pm.test('Code is FIELD_TYPE for field people', () => {",
+                      "    const body = pm.response.json();",
+                      "    pm.expect(body.code).to.eql('FIELD_TYPE');",
+                      "    pm.expect(body.errors[0].field).to.eql('people');",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "id": "90a7ce2f-ec47-4c9f-ae5b-4f3a3f3df263",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"bill\": 100,\n  \"tipPercent\": 10,\n  \"people\": \"two\",\n  \"currency\": \"USD\"\n}"
+                },
+                "url": {
+                  "raw": "{{apiUrl}}/calculate",
+                  "host": [
+                    "{{apiUrl}}"
+                  ],
+                  "path": [
+                    "calculate"
+                  ]
+                },
+                "description": "A word instead of a number: the API cannot read the request, so 400, not 422. Expected: 400, code FIELD_TYPE."
+              },
+              "response": []
+            },
+            {
+              "name": "Missing bill: 400 (POST /calculate)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status is 400 Bad Request', () => {",
+                      "    pm.response.to.have.status(400);",
+                      "});",
+                      "",
+                      "pm.test('Code is FIELD_REQUIRED for field bill', () => {",
+                      "    const body = pm.response.json();",
+                      "    pm.expect(body.code).to.eql('FIELD_REQUIRED');",
+                      "    pm.expect(body.errors[0].field).to.eql('bill');",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "id": "015bd529-5304-47ca-bb1c-5e0b9bfa267b",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"tipPercent\": 10,\n  \"people\": 2,\n  \"currency\": \"USD\"\n}"
+                },
+                "url": {
+                  "raw": "{{apiUrl}}/calculate",
+                  "host": [
+                    "{{apiUrl}}"
+                  ],
+                  "path": [
+                    "calculate"
+                  ]
+                },
+                "description": "All four fields are required in the API. Expected: 400, code FIELD_REQUIRED."
+              },
+              "response": []
+            }
+          ],
+          "id": "1a8128be-8c09-4723-8cdc-85c01e44f096",
+          "description": "**What this folder checks:** the API calculates the tip exactly like the site (same file calc.ts): tip amount, total, and per person, with money written per currency. It also checks the limits: tip 0 to 100%, people 1 to 5, numbers only.\n\nType: positive and negative. Method: POST. No token needed."
+        },
+        {
+          "name": "5.5 Saved bills: create, read, update, delete",
+          "item": [
+            {
+              "name": "Save a bill (POST /bills)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "let body = {};",
+                      "try { body = pm.response.json(); } catch (e) { body = {}; }",
+                      "",
+                      "pm.test('Status is 201 Created', () => {",
+                      "    pm.response.to.have.status(201);",
+                      "});",
+                      "",
+                      "pm.test('Bill has an id and the demo user as owner', () => {",
+                      "    pm.expect(body.id).to.match(/^[0-9a-f-]{36}$/);",
+                      "    pm.expect(body.owner).to.eql('demo');",
+                      "});",
+                      "",
+                      "pm.test('Server calculated the amounts', () => {",
+                      "    pm.expect(body.tipAmount).to.be.closeTo(14.46, 0.001);",
+                      "    pm.expect(body.total).to.be.closeTo(134.96, 0.001);",
+                      "});",
+                      "",
+                      "if (body.id) pm.collectionVariables.set('billId', body.id);"
+                    ]
+                  }
+                }
+              ],
+              "id": "0e4697b7-815d-435f-8a1c-118805144bf2",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{demoToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"bill\": 120.5,\n  \"tipPercent\": 12,\n  \"people\": 3,\n  \"currency\": \"ILS\",\n  \"note\": \"Dinner in Tel Aviv\"\n}"
+                },
+                "url": {
+                  "raw": "{{apiUrl}}/bills",
+                  "host": [
+                    "{{apiUrl}}"
+                  ],
+                  "path": [
+                    "bills"
+                  ]
+                },
+                "description": "Expected: 201, an id, owner demo, tip 14.46 and total 134.96. Saves billId."
+              },
+              "response": []
+            },
+            {
+              "name": "List my bills (GET /bills)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const body = pm.response.json();",
+                      "const id = pm.collectionVariables.get('billId');",
+                      "",
+                      "pm.test('Status is 200 OK', () => {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "",
+                      "pm.test('Answer has items, total, limit and offset', () => {",
+                      "    pm.expect(body).to.include.all.keys('items', 'total', 'limit', 'offset');",
+                      "    pm.expect(body.items).to.be.an('array');",
+                      "});",
+                      "",
+                      "pm.test('The new bill is in my list', () => {",
+                      "    pm.expect(body.items.map(b => b.id)).to.include(id);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "id": "c4bf1b44-d2ec-404b-9b81-872a8b90cb05",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{demoToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{apiUrl}}/bills?limit=10&offset=0",
+                  "host": [
+                    "{{apiUrl}}"
+                  ],
+                  "path": [
+                    "bills"
+                  ],
+                  "query": [
+                    {
+                      "key": "limit",
+                      "value": "10"
+                    },
+                    {
+                      "key": "offset",
+                      "value": "0"
+                    }
+                  ]
+                },
+                "description": "Expected: 200, a page with items, total, limit, offset, and the bill we just saved."
+              },
+              "response": []
+            },
+            {
+              "name": "Read the bill (GET /bills/{id})",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status is 200 OK', () => {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "",
+                      "pm.test('It is our bill with its note', () => {",
+                      "    const body = pm.response.json();",
+                      "    pm.expect(body.id).to.eql(pm.collectionVariables.get('billId'));",
+                      "    pm.expect(body.note).to.eql('Dinner in Tel Aviv');",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "id": "d2828e07-6976-43d5-aec6-dd100390bb73",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{demoToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{apiUrl}}/bills/{{billId}}",
+                  "host": [
+                    "{{apiUrl}}"
+                  ],
+                  "path": [
+                    "bills",
+                    "{{billId}}"
+                  ]
+                },
+                "description": "Expected: 200 and the same bill."
+              },
+              "response": []
+            },
+            {
+              "name": "Replace the bill (PUT /bills/{id})",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const body = pm.response.json();",
+                      "",
+                      "pm.test('Status is 200 OK', () => {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "",
+                      "pm.test('New values are saved and amounts recalculated', () => {",
+                      "    pm.expect(body.bill).to.eql(200);",
+                      "    pm.expect(body.people).to.eql(4);",
+                      "    pm.expect(body.total).to.be.closeTo(220, 0.001);",
+                      "    pm.expect(body.totalPerPerson).to.be.closeTo(55, 0.001);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "id": "d2ba0b0e-85f3-41b0-818d-bfc28a3f65ac",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{demoToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"bill\": 200,\n  \"tipPercent\": 10,\n  \"people\": 4,\n  \"currency\": \"ILS\",\n  \"note\": \"Dinner, corrected\"\n}"
+                },
+                "url": {
+                  "raw": "{{apiUrl}}/bills/{{billId}}",
+                  "host": [
+                    "{{apiUrl}}"
+                  ],
+                  "path": [
+                    "bills",
+                    "{{billId}}"
+                  ]
+                },
+                "description": "PUT sends all client fields. Expected: 200, total 220, per person 55."
+              },
+              "response": []
+            },
+            {
+              "name": "Change only the tip (PATCH /bills/{id})",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const body = pm.response.json();",
+                      "",
+                      "pm.test('Status is 200 OK', () => {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "",
+                      "pm.test('Tip changed, people stayed 4, total recalculated', () => {",
+                      "    pm.expect(body.tipPercent).to.eql(15);",
+                      "    pm.expect(body.people).to.eql(4);",
+                      "    pm.expect(body.total).to.be.closeTo(230, 0.001);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "id": "6367e57c-a036-47f3-89b7-5fe97139e8f6",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{demoToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"tipPercent\": 15\n}"
+                },
+                "url": {
+                  "raw": "{{apiUrl}}/bills/{{billId}}",
+                  "host": [
+                    "{{apiUrl}}"
+                  ],
+                  "path": [
+                    "bills",
+                    "{{billId}}"
+                  ]
+                },
+                "description": "PATCH sends only tipPercent. Expected: 200, tip 15, people still 4, total 230."
+              },
+              "response": []
+            },
+            {
+              "name": "Delete the bill (DELETE /bills/{id})",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status is 204 No Content', () => {",
+                      "    pm.response.to.have.status(204);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "id": "72cd32f1-7238-4637-a1a3-849c74fef202",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{demoToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "DELETE",
+                "header": [],
+                "url": {
+                  "raw": "{{apiUrl}}/bills/{{billId}}",
+                  "host": [
+                    "{{apiUrl}}"
+                  ],
+                  "path": [
+                    "bills",
+                    "{{billId}}"
+                  ]
+                },
+                "description": "Expected: 204 with an empty body."
+              },
+              "response": []
+            },
+            {
+              "name": "Deleted bill is gone (GET /bills/{id})",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status is 404 Not Found', () => {",
+                      "    pm.response.to.have.status(404);",
+                      "});",
+                      "",
+                      "pm.test('Code is BILL_NOT_FOUND', () => {",
+                      "    pm.expect(pm.response.json().code).to.eql('BILL_NOT_FOUND');",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "id": "b6c1e320-b4f0-46c1-a46d-510935238252",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{demoToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{apiUrl}}/bills/{{billId}}",
+                  "host": [
+                    "{{apiUrl}}"
+                  ],
+                  "path": [
+                    "bills",
+                    "{{billId}}"
+                  ]
+                },
+                "description": "Checks the DELETE really worked. Expected: 404, code BILL_NOT_FOUND."
+              },
+              "response": []
+            }
+          ],
+          "id": "9386825b-b5e1-4659-84d2-49b624882214",
+          "description": "**What this folder checks:** the full life of one saved bill for the demo user, in order: save (POST), see it in my list (GET), read it (GET), replace it (PUT), change only the tip (PATCH), delete it (DELETE), check it is gone (GET gives 404). The server always recalculates the amounts. The bill id is saved in the variable billId.\n\nType: positive flow. Methods: POST, GET, PUT, PATCH, DELETE. Needs demoToken from 5.0."
+        },
+        {
+          "name": "5.6 Saved bills: refused requests",
+          "item": [
+            {
+              "name": "List bills with no token: 401 (GET /bills)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status is 401 Unauthorized', () => {",
+                      "    pm.response.to.have.status(401);",
+                      "});",
+                      "",
+                      "pm.test('Code is TOKEN_MISSING', () => {",
+                      "    pm.expect(pm.response.json().code).to.eql('TOKEN_MISSING');",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "id": "258b5289-5142-45a6-8487-4135eb17a105",
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{apiUrl}}/bills",
+                  "host": [
+                    "{{apiUrl}}"
+                  ],
+                  "path": [
+                    "bills"
+                  ]
+                },
+                "description": "Expected: 401, code TOKEN_MISSING."
+              },
+              "response": []
+            },
+            {
+              "name": "Save a bill with my own total: 400 (POST /bills)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status is 400 Bad Request', () => {",
+                      "    pm.response.to.have.status(400);",
+                      "});",
+                      "",
+                      "pm.test('Code is FIELD_NOT_ALLOWED for field total', () => {",
+                      "    const body = pm.response.json();",
+                      "    pm.expect(body.code).to.eql('FIELD_NOT_ALLOWED');",
+                      "    pm.expect(body.errors[0].field).to.eql('total');",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "id": "886aa299-6134-4799-88fc-408e38af1d02",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{demoToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"bill\": 100,\n  \"tipPercent\": 10,\n  \"people\": 2,\n  \"currency\": \"USD\",\n  \"total\": 1\n}"
+                },
+                "url": {
+                  "raw": "{{apiUrl}}/bills",
+                  "host": [
+                    "{{apiUrl}}"
+                  ],
+                  "path": [
+                    "bills"
+                  ]
+                },
+                "description": "Amounts are calculated only by the server. Expected: 400, code FIELD_NOT_ALLOWED."
+              },
+              "response": []
+            },
+            {
+              "name": "Read a bill with a broken id: 400 (GET /bills/abc)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status is 400 Bad Request', () => {",
+                      "    pm.response.to.have.status(400);",
+                      "});",
+                      "",
+                      "pm.test('Code is FIELD_TYPE', () => {",
+                      "    pm.expect(pm.response.json().code).to.eql('FIELD_TYPE');",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "id": "c83e3101-b02b-4271-b8ce-307b49f0a1db",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{demoToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{apiUrl}}/bills/abc",
+                  "host": [
+                    "{{apiUrl}}"
+                  ],
+                  "path": [
+                    "bills",
+                    "abc"
+                  ]
+                },
+                "description": "abc is not a UUID. Expected: 400, code FIELD_TYPE."
+              },
+              "response": []
+            },
+            {
+              "name": "Read a bill that does not exist: 404 (GET /bills/{id})",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status is 404 Not Found', () => {",
+                      "    pm.response.to.have.status(404);",
+                      "});",
+                      "",
+                      "pm.test('Code is BILL_NOT_FOUND', () => {",
+                      "    pm.expect(pm.response.json().code).to.eql('BILL_NOT_FOUND');",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "id": "f9b2d8a4-5670-4a60-ab01-d52bc9c7e6c5",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{demoToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{apiUrl}}/bills/00000000-0000-4000-8000-000000000000",
+                  "host": [
+                    "{{apiUrl}}"
+                  ],
+                  "path": [
+                    "bills",
+                    "00000000-0000-4000-8000-000000000000"
+                  ]
+                },
+                "description": "A valid UUID that is not in the database. Expected: 404, code BILL_NOT_FOUND."
+              },
+              "response": []
+            },
+            {
+              "name": "Admin saves a bill (POST /bills)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "let body = {};",
+                      "try { body = pm.response.json(); } catch (e) { body = {}; }",
+                      "",
+                      "pm.test('Status is 201 Created and owner is admin', () => {",
+                      "    pm.response.to.have.status(201);",
+                      "    pm.expect(body.owner).to.eql('admin');",
+                      "});",
+                      "",
+                      "if (body.id) pm.collectionVariables.set('adminBillId', body.id);"
+                    ]
+                  }
+                }
+              ],
+              "id": "09c4e054-718d-41f0-b8d3-2107cedfce97",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"bill\": 50,\n  \"tipPercent\": 10,\n  \"people\": 1,\n  \"currency\": \"EUR\",\n  \"note\": \"Admin's coffee\"\n}"
+                },
+                "url": {
+                  "raw": "{{apiUrl}}/bills",
+                  "host": [
+                    "{{apiUrl}}"
+                  ],
+                  "path": [
+                    "bills"
+                  ]
+                },
+                "description": "Setup for the next request: creates a bill that belongs to admin. Saves adminBillId."
+              },
+              "response": []
+            },
+            {
+              "name": "Demo user reads admin's bill: 404 (GET /bills/{id})",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status is 404 Not Found', () => {",
+                      "    pm.response.to.have.status(404);",
+                      "});",
+                      "",
+                      "pm.test('Code is BILL_NOT_FOUND', () => {",
+                      "    pm.expect(pm.response.json().code).to.eql('BILL_NOT_FOUND');",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "id": "8c37450f-5b38-4205-ae64-7537f650f247",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{demoToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{apiUrl}}/bills/{{adminBillId}}",
+                  "host": [
+                    "{{apiUrl}}"
+                  ],
+                  "path": [
+                    "bills",
+                    "{{adminBillId}}"
+                  ]
+                },
+                "description": "The demo user may see only their own bills. Expected: 404 (not 403), code BILL_NOT_FOUND."
+              },
+              "response": []
+            },
+            {
+              "name": "Admin deletes their bill (DELETE /bills/{id})",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status is 204 No Content', () => {",
+                      "    pm.response.to.have.status(204);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "id": "dc29774f-1ffe-4256-8c78-f76583f40466",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "DELETE",
+                "header": [],
+                "url": {
+                  "raw": "{{apiUrl}}/bills/{{adminBillId}}",
+                  "host": [
+                    "{{apiUrl}}"
+                  ],
+                  "path": [
+                    "bills",
+                    "{{adminBillId}}"
+                  ]
+                },
+                "description": "Cleanup for this folder. Expected: 204."
+              },
+              "response": []
+            }
+          ],
+          "id": "aad52edc-b566-4162-a0e5-1af08f85e4bf",
+          "description": "**What this folder checks:** bills are protected and validated: no token, sending a total the server must calculate itself, a broken id, an id that does not exist, and the demo user trying to read the admin's bill (404, so nobody learns that the id exists).\n\nType: negative. Codes: 400, 401, 404."
+        },
+        {
+          "name": "5.7 Rates",
+          "item": [
+            {
+              "name": "Rates without base: 400 (GET /rates)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "const body = pm.response.json();",
+                      "",
+                      "pm.test('Status is 400 Bad Request', () => {",
+                      "    pm.response.to.have.status(400);",
+                      "});",
+                      "",
+                      "pm.test('Code is FIELD_REQUIRED for the field base', () => {",
+                      "    pm.expect(body.code).to.eql('FIELD_REQUIRED');",
+                      "    pm.expect(body.errors.map(e => e.field)).to.include('base');",
+                      "});"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "id": "9eb7e0ff-d5cc-47a1-822d-5a2f69814135",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{apiUrl}}/rates?quotes=ILS",
+                  "host": [
+                    "{{apiUrl}}"
+                  ],
+                  "path": [
+                    "rates"
+                  ],
+                  "query": [
+                    {
+                      "description": "base is left out on purpose.",
+                      "key": "quotes",
+                      "value": "ILS"
+                    }
+                  ]
+                },
+                "description": "Negative test: the required parameter base is missing. Expected: 400, code FIELD_REQUIRED, field base."
+              },
+              "response": []
+            },
+            {
+              "name": "Rates in lower case \"usd\": 400 (GET /rates)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "const body = pm.response.json();",
+                      "",
+                      "pm.test('Status is 400 Bad Request', () => {",
+                      "    pm.response.to.have.status(400);",
+                      "});",
+                      "",
+                      "pm.test('Code is CODE_FORMAT for the field base', () => {",
+                      "    pm.expect(body.code).to.eql('CODE_FORMAT');",
+                      "    pm.expect(body.errors[0].field).to.eql('base');",
+                      "});"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "id": "43ddfaed-9069-429d-afc7-9c966f3516ba",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{apiUrl}}/rates?base=usd",
+                  "host": [
+                    "{{apiUrl}}"
+                  ],
+                  "path": [
+                    "rates"
+                  ],
+                  "query": [
+                    {
+                      "description": "Lower case on purpose.",
+                      "key": "base",
+                      "value": "usd"
+                    }
+                  ]
+                },
+                "description": "Negative test: a currency code must be 3 capital letters. Expected: 400, code CODE_FORMAT, field base."
+              },
+              "response": []
+            },
+            {
+              "name": "Rates USD to ILS and EUR (GET /rates)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "const body = pm.response.json();",
+                      "",
+                      "pm.test('Status is 200 OK', () => {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "",
+                      "pm.test('Base is USD and the rates are EUR and ILS, in that order', () => {",
+                      "    pm.expect(body.base).to.eql('USD');",
+                      "    pm.expect(body.rates.map(r => r.quote)).to.eql(['EUR', 'ILS']);",
+                      "});",
+                      "",
+                      "pm.test('Every rate is above 0 and has a date', () => {",
+                      "    body.rates.forEach(r => {",
+                      "        pm.expect(r.rate).to.be.a('number').and.above(0);",
+                      "        pm.expect(r.date).to.match(/^\\d{4}-\\d{2}-\\d{2}$/);",
+                      "    });",
+                      "});",
+                      "",
+                      "pm.test('X-Cache header is HIT or MISS', () => {",
+                      "    pm.expect(['HIT', 'MISS']).to.include(pm.response.headers.get('X-Cache'));",
+                      "});",
+                      "",
+                      "// Ask Frankfurter itself and compare the USD to ILS rate.",
+                      "const frankfurter = pm.variables.get('baseUrl') || 'https://api.frankfurter.dev/v2';",
+                      "const ours = body.rates.find(r => r.quote === 'ILS');",
+                      "pm.sendRequest(frankfurter + '/rates?base=USD&quotes=ILS', (err, res) => {",
+                      "    pm.test('USD to ILS is the same as Frankfurter for the same date', () => {",
+                      "        pm.expect(err).to.eql(null);",
+                      "        const theirs = res.json()[0];",
+                      "        if (theirs.date === ours.date) {",
+                      "            pm.expect(ours.rate).to.eql(theirs.rate);",
+                      "        } else {",
+                      "            // A new day's rate came out within the last hour; ours is from the cache.",
+                      "            pm.expect(ours.date < theirs.date).to.eql(true);",
+                      "        }",
+                      "    });",
+                      "});"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "id": "da2e2d8a-84aa-4435-9fd4-733470865d78",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{apiUrl}}/rates?base=USD&quotes=ILS,EUR",
+                  "host": [
+                    "{{apiUrl}}"
+                  ],
+                  "path": [
+                    "rates"
+                  ],
+                  "query": [
+                    {
+                      "description": "Currency to convert from. Required.",
+                      "key": "base",
+                      "value": "USD"
+                    },
+                    {
+                      "description": "Currencies to convert to, separated by commas. Optional: without it, all switched-on currencies.",
+                      "key": "quotes",
+                      "value": "ILS,EUR"
+                    }
+                  ]
+                },
+                "description": "Today's rates from our API. Expected: 200, base USD, two rates (EUR then ILS), each above 0 with a date. The rate USD to ILS must be the same as Frankfurter's own answer for the same date. The header X-Cache says HIT (rate taken from the 1-hour cache) or MISS (Frankfurter was asked)."
+              },
+              "response": []
+            },
+            {
+              "name": "Rates for XYZ, not in the list: 422 (GET /rates)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "const body = pm.response.json();",
+                      "",
+                      "pm.test('Status is 422 Unprocessable', () => {",
+                      "    pm.response.to.have.status(422);",
+                      "});",
+                      "",
+                      "pm.test('Code is CURRENCY_UNKNOWN for the field quotes', () => {",
+                      "    pm.expect(body.code).to.eql('CURRENCY_UNKNOWN');",
+                      "    pm.expect(body.errors[0].field).to.eql('quotes');",
+                      "});"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "id": "3dcc3956-d032-4ddd-b190-2466b4cf629f",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{apiUrl}}/rates?base=USD&quotes=XYZ",
+                  "host": [
+                    "{{apiUrl}}"
+                  ],
+                  "path": [
+                    "rates"
+                  ],
+                  "query": [
+                    {
+                      "key": "base",
+                      "value": "USD"
+                    },
+                    {
+                      "description": "Not one of the API's currencies.",
+                      "key": "quotes",
+                      "value": "XYZ"
+                    }
+                  ]
+                },
+                "description": "Negative test: rates are given only between the API's own currencies (GET /currencies). Expected: 422, code CURRENCY_UNKNOWN, field quotes."
+              },
+              "response": []
+            }
+          ],
+          "id": "3a359178-de40-489d-8bf3-56e782aaec1d",
+          "description": "**What this folder checks:** exchange rates from our API (GET /rates). The USD to ILS rate must be the same as Frankfurter's own rate for the same date. Every rate is above 0 and has a date. The header X-Cache shows HIT (rate taken from the 1-hour cache) or MISS (Frankfurter was asked). Wrong requests are refused: no base or a lower-case code gives 400, a currency not in the API's list gives 422.\n\nType: positive and negative. Method: GET. No token needed."
+        },
+        {
+          "name": "5.8 Clean up",
+          "item": [
+            {
+              "name": "Reset test data (POST /admin/reset)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status is 200 OK', () => {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "",
+                      "pm.test('Back to 8 currencies and 0 bills', () => {",
+                      "    const body = pm.response.json();",
+                      "    pm.expect(body.currencies).to.eql(8);",
+                      "    pm.expect(body.bills).to.eql(0);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "id": "cab2ba51-0b24-4c5e-a5dd-040a7a6a6644",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "header": [],
+                "url": {
+                  "raw": "{{apiUrl}}/admin/reset",
+                  "host": [
+                    "{{apiUrl}}"
+                  ],
+                  "path": [
+                    "admin",
+                    "reset"
+                  ]
+                },
+                "description": "Expected: 200 with currencies 8 and bills 0."
+              },
+              "response": []
+            },
+            {
+              "name": "Reset as demo user: 403 (POST /admin/reset)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status is 403 Forbidden', () => {",
+                      "    pm.response.to.have.status(403);",
+                      "});",
+                      "",
+                      "pm.test('Code is FORBIDDEN_ROLE', () => {",
+                      "    pm.expect(pm.response.json().code).to.eql('FORBIDDEN_ROLE');",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "id": "b6624b9d-fe3a-496c-95c2-aec9b17af258",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{demoToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "header": [],
+                "url": {
+                  "raw": "{{apiUrl}}/admin/reset",
+                  "host": [
+                    "{{apiUrl}}"
+                  ],
+                  "path": [
+                    "admin",
+                    "reset"
+                  ]
+                },
+                "description": "Only admin may reset. Expected: 403, code FORBIDDEN_ROLE."
+              },
+              "response": []
+            }
+          ],
+          "id": "89bcb640-62a7-4321-a371-4b0387910050",
+          "description": "**What this folder checks:** the admin can put the API back to its starting data: 8 currencies and no saved bills. The same reset also runs by itself every night at 03:00 UTC.\n\nType: positive. Method: POST. Needs adminToken."
+        }
+      ],
+      "id": "b9c0a424-f6d6-44f2-880f-7137af5391fd",
+      "description": "**What this folder checks:** Tip Calculator's own API, with every HTTP method: GET reads, POST creates, PUT replaces, PATCH changes part of a record, DELETE removes.\n\n**Subfolders:** 5.0 log in and save tokens, 5.1 is the API alive, 5.2 and 5.3 currencies (full flow and refused requests), 5.4 tip calculation, 5.5 and 5.6 saved bills (full flow and refused requests), 5.7 clean up.\n\n**Address:** {{apiUrl}}. Passwords come from the environment variables adminPassword and demoPassword.\n\n**Errors:** every error answer follows RFC 9457 (Content-Type application/problem+json) and has a fixed field code, for example CURRENCY_UNKNOWN. Tests check status and code, not the wording of detail."
+    }
+  ],
+  "event": [
+    {
+      "listen": "test",
+      "script": {
+        "exec": [
+          "// Runs after every request in the collection",
+          "const maxMs = Number(pm.collectionVariables.get('maxResponseMs')) || 3000;",
+          "pm.test(`Answer came in under ${maxMs} ms`, () => {",
+          "    pm.expect(pm.response.responseTime).to.be.below(maxMs);",
+          "});"
+        ],
+        "type": "text/javascript"
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "https://api.frankfurter.dev/v2"
+    },
+    {
+      "key": "appCurrencies",
+      "value": "USD,GBP,ILS,PLN,CZK,HUF,CHF"
+    },
+    {
+      "key": "maxResponseMs",
+      "value": "3000"
+    },
+    {
+      "key": "eurUsd",
+      "value": ""
+    },
+    {
+      "key": "eurIls",
+      "value": ""
+    },
+    {
+      "key": "apiUrl",
+      "value": "https://tip-calculator-api.yeruhi.workers.dev/v1"
+    },
+    {
+      "key": "testCurrency",
+      "value": "SEK"
+    },
+    {
+      "key": "adminToken",
+      "value": ""
+    },
+    {
+      "key": "demoToken",
+      "value": ""
+    },
+    {
+      "key": "billId",
+      "value": ""
+    },
+    {
+      "key": "adminBillId",
+      "value": ""
+    }
+  ]
+}

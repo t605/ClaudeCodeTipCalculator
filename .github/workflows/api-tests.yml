@@ -1,0 +1,96 @@
+name: API tests
+
+# Runs the whole Postman collection (postman/) against the live API with Newman:
+# every night at 04:00 UTC (an hour after the API's nightly data reset), after every API deploy,
+# when the collection in postman/ changes, and by hand (Actions > API tests > Run workflow).
+# The HTML report is kept as the run's artifact "postman-report" and published on the site at
+# https://t605.github.io/TipCalculator/reports/postman/
+#
+# Needs two repository secrets: ADMIN_PASSWORD and DEMO_PASSWORD (the same passwords as the
+# API's Cloudflare secrets). They go to Newman as environment variables and are not written
+# into the report: the report leaves out request and response bodies and headers.
+on:
+  schedule:
+    - cron: '0 4 * * *'
+  workflow_run:
+    workflows: ['API checks and deploy']
+    types: [completed]
+    branches: [main]
+  push:
+    branches: [main]
+    paths: ['postman/**', '.github/workflows/api-tests.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: write # to start the site deploy that publishes the report
+
+concurrency:
+  group: api-tests
+  cancel-in-progress: false
+
+jobs:
+  newman:
+    # After an API deploy only when the deploy itself succeeded.
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Check the passwords
+        env:
+          ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
+          DEMO_PASSWORD: ${{ secrets.DEMO_PASSWORD }}
+        run: |
+          if [ -z "$ADMIN_PASSWORD" ] || [ -z "$DEMO_PASSWORD" ]; then
+            echo "::error::Add the repository secrets ADMIN_PASSWORD and DEMO_PASSWORD (Settings > Secrets and variables > Actions)."
+            exit 1
+          fi
+
+      - name: Install Newman
+        run: npm install --global newman@6 newman-reporter-htmlextra@1
+
+      - name: Run the Postman collection
+        env:
+          ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
+          DEMO_PASSWORD: ${{ secrets.DEMO_PASSWORD }}
+        run: |
+          mkdir -p reports/postman
+          newman run postman/tip-calculator.postman_collection.json \
+            --environment postman/live.postman_environment.json \
+            --env-var "adminPassword=$ADMIN_PASSWORD" \
+            --env-var "demoPassword=$DEMO_PASSWORD" \
+            --reporters cli,htmlextra,junit \
+            --reporter-htmlextra-export reports/postman/index.html \
+            --reporter-htmlextra-title "Tip Calculator - API tests (Newman)" \
+            --reporter-htmlextra-browserTitle "Tip Calculator API tests" \
+            --reporter-htmlextra-skipSensitiveData \
+            --reporter-htmlextra-skipEnvironmentVars "adminPassword,demoPassword" \
+            --reporter-junit-export reports/postman/junit.xml \
+            --color on
+
+      - name: Keep the report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: postman-report
+          path: reports/postman
+          if-no-files-found: ignore
+          retention-days: 30
+
+      - name: Publish the report on the site
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ -f reports/postman/index.html ]; then
+            gh workflow run deploy.yml --repo "$GITHUB_REPOSITORY" --ref main -f report_run_id="$GITHUB_RUN_ID"
+            echo "### Report: https://t605.github.io/TipCalculator/reports/postman/" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "::warning::No report was made, so the site keeps the previous one."
+          fi

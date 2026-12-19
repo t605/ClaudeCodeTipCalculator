@@ -13,6 +13,8 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
+      // The test reports under /reports/ are separate pages: the app must not answer for them offline.
+      workbox: { navigateFallbackDenylist: [/\/reports\//] },
       includeAssets: ['favicon.png', 'apple-touch-icon.png'],
       manifest: {
         name: 'Tip Calculator',

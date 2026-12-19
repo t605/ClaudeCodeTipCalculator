@@ -3,14 +3,19 @@ name: Deploy to GitHub Pages
 on:
   push:
     branches: [main]
-    # Changes only to the API don't change the site, so they don't rebuild it.
-    paths-ignore: ['api/**', '.github/workflows/api.yml']
+    # Changes only to the API or the Postman collection don't change the site, so they don't rebuild it.
+    paths-ignore: ['api/**', '.github/workflows/api.yml', 'postman/**', '.github/workflows/api-tests.yml']
   workflow_dispatch:
+    inputs:
+      report_run_id:
+        description: 'Run of "API tests" whose report to publish (empty: the latest finished one)'
+        required: false
 
 permissions:
   contents: read
   pages: write
   id-token: write
+  actions: read # to download the API test report
 
 concurrency:
   group: pages
@@ -28,6 +33,20 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
+      # The site also carries the latest Newman report at /reports/postman/ (made by api-tests.yml).
+      - name: Add the latest API test report
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ inputs.report_run_id }}
+        run: |
+          if [ -z "$RUN_ID" ]; then
+            RUN_ID=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow api-tests.yml --branch main --status completed --limit 1 --json databaseId --jq '.[0].databaseId // empty' || true)
+          fi
+          if [ -n "$RUN_ID" ] && gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" --name postman-report --dir dist/reports/postman; then
+            echo "Added the API test report from run $RUN_ID"
+          else
+            echo "::notice::No API test report yet, so the site has none."
+          fi
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
