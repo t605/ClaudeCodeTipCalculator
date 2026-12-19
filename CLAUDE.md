@@ -32,6 +32,7 @@ Version lives in `package.json` and is shown in the app (`data-testid="app-versi
 - `CHANGELOG.md` - release notes
 - `index.html`, `vite.config.ts`, `vitest.config.ts` (site tests; leaves out `api/`), `tsconfig.json`, `package.json`
 - `postman/` - export of the Postman collection and a password-free environment; `.github/workflows/api-tests.yml` runs it with Newman (04:00 UTC, after API deploys, on push to postman/, by hand) and starts `deploy.yml`, which puts the report at `/reports/postman/` on the site. Needs repo secrets ADMIN_PASSWORD and DEMO_PASSWORD. The PWA must not answer for `/reports/` (`navigateFallbackDenylist` in vite.config.ts).
+- `load/` - light k6 load test of the live API (10 VUs, 1 min, read-only; owner's yes 2026-12-19); `.github/workflows/load-test.yml` runs it by hand only. Keep it light: Cloudflare free plan is 100 000 requests a day, and never load-test GitHub Pages.
 - `api/` - the Tip Calculator API (Cloudflare Workers + Hono, own `package.json`, tests and `README.md`). Built stage by stage from the owner's plan doc "План своего API для Tip Calculator"; its contract is folder 5 of the Postman collection "Tip Calculator". `.github/workflows/api.yml` runs its tests. No secrets in git: `api/.dev.vars` is ignored.
 
 ## Running
