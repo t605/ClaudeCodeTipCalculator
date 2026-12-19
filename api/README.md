@@ -3,7 +3,7 @@
 REST API for [Tip Calculator](https://t605.github.io/TipCalculator/), built on Cloudflare Workers (free plan) with [Hono](https://hono.dev).
 It exists so the project can be tested end to end with Postman, Playwright and Jira: currencies, tip calculation and saved bills, with GET, POST, PUT, PATCH and DELETE.
 
-Status: **stage 1 of 13** (skeleton: health, version, error format). The full contract is the Postman collection "Tip Calculator", folder 5.
+Status: **stage 2 of 13** (skeleton with health, version and error format, deployed to Cloudflare automatically). The full contract is the Postman collection "Tip Calculator", folder 5.
 
 ## Run it on your computer
 
@@ -29,9 +29,22 @@ npm run typecheck
 | Method | Path | Answer |
 |---|---|---|
 | GET | `/v1/health` | 200 `{ "status": "ok", "db": "not-configured" }` |
-| GET | `/v1/version` | 200 `{ "version": "0.1.0", "commit": "..." }` |
+| GET | `/v1/version` | 200 `{ "version": "0.2.0", "commit": "..." }` |
 
 Full description: [openapi.yaml](openapi.yaml).
+
+## Deploy
+
+Every push to `main` that touches `api/` runs [.github/workflows/api.yml](../.github/workflows/api.yml): tests and type check, then `wrangler deploy`, then a check that the live `/v1/health` answers `ok` and `/v1/version` shows the commit just deployed. The address is printed in the run's summary.
+
+It needs two repository secrets (Settings > Secrets and variables > Actions):
+
+| Secret | Where it comes from |
+|---|---|
+| `CLOUDFLARE_API_TOKEN` | Cloudflare > My Profile > API Tokens > Create Token > template "Edit Cloudflare Workers" |
+| `CLOUDFLARE_ACCOUNT_ID` | Cloudflare > Workers & Pages > Account details |
+
+Without them the deploy job is skipped with a warning, so the checks stay green. To deploy by hand after adding them: Actions > API checks and deploy > Run workflow.
 
 ## Error codes
 
