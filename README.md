@@ -84,7 +84,7 @@ Every push to `main` runs the unit tests, builds the app and publishes it to Git
 
 ## API
 
-The whole Postman collection runs against the live API every night (Newman in GitHub Actions); the latest report is at [t605.github.io/TipCalculator/reports/postman/](https://t605.github.io/TipCalculator/reports/postman/). The collection itself is in [postman/](postman/).
+The whole Postman collection runs against the live API every night (Newman in GitHub Actions); the latest report is at [t605.github.io/TipCalculator/reports/postman/](https://t605.github.io/TipCalculator/reports/postman/). The collection itself is in [postman/](postman/). A light load test of the API with k6 (10 users for 1 minute, read-only, run by hand) is in [load/](load/).
 
 Tip Calculator also has its own REST API on Cloudflare Workers: tip calculation, currencies and saved bills, with GET, POST, PUT, PATCH and DELETE. Documentation: [tip-calculator-api.yeruhi.workers.dev/v1/docs](https://tip-calculator-api.yeruhi.workers.dev/v1/docs). Code, error codes and how to run it: [api/README.md](api/README.md).
 

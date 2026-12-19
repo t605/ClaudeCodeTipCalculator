@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
     # Changes only to the API or the Postman collection don't change the site, so they don't rebuild it.
-    paths-ignore: ['api/**', '.github/workflows/api.yml', 'postman/**', '.github/workflows/api-tests.yml']
+    paths-ignore: ['api/**', '.github/workflows/api.yml', 'postman/**', '.github/workflows/api-tests.yml', 'load/**', '.github/workflows/load-test.yml']
   workflow_dispatch:
     inputs:
       report_run_id:

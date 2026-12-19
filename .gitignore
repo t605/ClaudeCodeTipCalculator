@@ -12,3 +12,7 @@ tsconfig.tsbuildinfo
 /playwright-report/
 /blob-report/
 /playwright/.cache/
+
+# k6 reports
+k6-report*.html
+/k6-report/

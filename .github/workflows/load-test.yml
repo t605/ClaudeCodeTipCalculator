@@ -1,0 +1,37 @@
+name: Load test (k6)
+
+# Light load test of the live API: 10 virtual users for 1 minute, read-only requests
+# (load/api-load.js). It runs only by hand (Actions > Load test (k6) > Run workflow), never on a
+# schedule, so it can't use up the free Cloudflare daily limit. The HTML report is kept as the
+# run's artifact "k6-report".
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: load-test
+  cancel-in-progress: false
+
+jobs:
+  k6:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: grafana/setup-k6-action@v1
+      - name: Run the load test
+        env:
+          K6_WEB_DASHBOARD: 'true'
+          K6_WEB_DASHBOARD_EXPORT: k6-report/index.html
+        run: |
+          mkdir -p k6-report
+          k6 run load/api-load.js
+      - name: Keep the report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: k6-report
+          path: k6-report
+          if-no-files-found: ignore
+          retention-days: 30
