@@ -8,7 +8,8 @@ Main use is on a phone in a restaurant; nothing is saved and there is no export 
 ## Decisions (do not "correct")
 - Calculation logic lives in `src/calc.ts` (pure, unit-tested); the UI only calls it.
 - Money is written per currency with a fixed table in `src/money.ts` (USD `1,234.50`, EUR `1.234,50`, PLN `1 234,50`, CHF `1'234.50`, HUF no decimals), never from the browser's language, so every device shows the same text. Input accepts comma or dot and strips other characters. (Replaced the old "always comma, two decimals" rule on 2026-12-14 at the owner's request.)
-- Exchange rates: Frankfurter `/v2/rates?base=EUR&quotes=...` (free, no key), same approach as Expense Tracker: one request, every pair through the euro. Downloaded only when conversion is switched on, at most once a day, saved in localStorage `tip-calculator:rates`. Offline: older saved rates are used and the note says so; nothing saved: an error and a "Try again" button. The only thing saved in the browser is this rate copy.
+- The site uses its own API (owner's decision 2026-12-19): the currency list from `GET /v1/currencies?enabled=true` (`src/currencies.ts`, `src/useCurrencyList.ts`), starting with and falling back to the eight built-in currencies of `src/money.ts`; rates from `GET /v1/rates` first, then Frankfurter `/v2/rates?base=EUR&quotes=...` directly if the API fails. API address in `src/api.ts` (`VITE_API_URL` overrides it). The site itself saves nothing but the rate copy.
+- Exchange rates: downloaded only when conversion is switched on, at most once a day, saved in localStorage `tip-calculator:rates` (format with `base`, `per`, `source`). Offline: older saved rates are used and the note says so; nothing saved: an error and a "Try again" button.
 - Limits: tip 0-100%, people 1-5 (empty counts as 0% / 1 person). Out of range shows an error under the field and "—" in the result boxes.
 - Tip amount and Total are read-only outputs, never editable.
 - No UI library and no state library: plain React state and plain CSS with variables.
@@ -16,7 +17,7 @@ Main use is on a phone in a restaurant; nothing is saved and there is no export 
 - Phone first: made for screens 360-430 px wide (owner tests on Samsung Galaxy A56, also Xiaomi). Inputs 16 px+ so phones do not zoom, touch targets 44 px+, safe-area padding.
 - This is a Node project, so the Python `.bat` launcher / release-zip pattern from the shared CLAUDE.md does not apply.
 
-- Web testing: every control and result has a `data-testid` (list in README "Testing the web app"). Keep them stable: do not rename or remove one without updating the README and telling the owner, because his UI tests depend on them. `rates-note` carries `data-status` (loading/ready/saved/error) so tests can wait on it. Sample Frankfurter answer for mocks: `test-data/frankfurter-rates.json` (a unit test checks the README numbers against it).
+- Web testing: every control and result has a `data-testid` (list in README "Testing the web app"). Keep them stable: do not rename or remove one without updating the README and telling the owner, because his UI tests depend on them. `rates-note` carries `data-status` (loading/ready/saved/error) and `data-source` (api/frankfurter); `currency-select` carries `data-source` (api/built-in). Sample answers for mocks: `test-data/api-currencies.json`, `test-data/api-rates.json`, `test-data/frankfurter-rates.json` (unit tests check the README numbers against them).
 
 ## Versions
 Version lives in `package.json` and is shown in the app (`data-testid="app-version"`). Every release gets an entry in `CHANGELOG.md` and a GitHub release with the same notes. 1.0.0 = first public release (2026-12-14).
@@ -24,7 +25,9 @@ Version lives in `package.json` and is shown in the app (`data-testid="app-versi
 ## Files
 - `src/calc.ts`, `src/calc.test.ts` - calculation, limits and tests
 - `src/money.ts`, `src/money.test.ts` - currencies and money format
-- `src/rates.ts`, `src/rates.test.ts` - exchange rates (Frankfurter), saved copy, conversion; `src/useRates.ts` - React hook
+- `src/api.ts` - API address and the shared JSON request
+- `src/currencies.ts`, `src/currencies.test.ts` - currency list from the API with the built-in fallback; `src/useCurrencyList.ts` - React hook
+- `src/rates.ts`, `src/rates.test.ts` - exchange rates (API first, then Frankfurter), saved copy, conversion; `src/useRates.ts` - React hook
 - `src/App.tsx`, `src/App.css`, `src/index.css` - UI
 - `CHANGELOG.md` - release notes
 - `index.html`, `vite.config.ts`, `vitest.config.ts` (site tests; leaves out `api/`), `tsconfig.json`, `package.json`

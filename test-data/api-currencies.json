@@ -1,0 +1,14 @@
+{
+  "items": [
+    {"code": "CHF", "name": "Swiss Franc", "decimals": 2, "decimalSeparator": ".", "groupSeparator": "'", "enabled": true, "isDefault": false},
+    {"code": "CZK", "name": "Czech Koruna", "decimals": 2, "decimalSeparator": ",", "groupSeparator": " ", "enabled": true, "isDefault": false},
+    {"code": "EUR", "name": "Euro", "decimals": 2, "decimalSeparator": ",", "groupSeparator": ".", "enabled": true, "isDefault": false},
+    {"code": "GBP", "name": "British Pound", "decimals": 2, "decimalSeparator": ".", "groupSeparator": ",", "enabled": true, "isDefault": false},
+    {"code": "HUF", "name": "Hungarian Forint", "decimals": 0, "decimalSeparator": ",", "groupSeparator": " ", "enabled": true, "isDefault": false},
+    {"code": "ILS", "name": "Israeli New Shekel", "decimals": 2, "decimalSeparator": ".", "groupSeparator": ",", "enabled": true, "isDefault": false},
+    {"code": "PLN", "name": "Polish Zloty", "decimals": 2, "decimalSeparator": ",", "groupSeparator": " ", "enabled": true, "isDefault": false},
+    {"code": "SEK", "name": "Swedish Krona", "decimals": 2, "decimalSeparator": ",", "groupSeparator": " ", "enabled": true, "isDefault": false},
+    {"code": "USD", "name": "US Dollar", "decimals": 2, "decimalSeparator": ".", "groupSeparator": ",", "enabled": true, "isDefault": true}
+  ],
+  "total": 9
+}
