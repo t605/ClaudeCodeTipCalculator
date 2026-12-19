@@ -3,6 +3,8 @@
 export interface Env {
   /** Commit the deployed code came from; "local" when run with wrangler dev. */
   COMMIT_SHA: string
+  /** Frankfurter address; empty means the public https://api.frankfurter.dev/v2. */
+  FRANKFURTER_URL?: string
 }
 
 export type AppEnv = { Bindings: Env }

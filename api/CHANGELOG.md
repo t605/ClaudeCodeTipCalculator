@@ -2,6 +2,15 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). The site has its own changelog in the repository root.
 
+## [0.3.0] - 2026-12-19
+
+Stage 3 of the plan: the tip calculation.
+
+### Added
+- `POST /v1/calculate` with the site's own calculation (`src/calc.ts`) and money format (`src/money.ts`): tip, total and share per person, rounded to cents and also written the way the site shows them.
+- Optional `convertTo`: the same amounts in another currency at today's Frankfurter rate (503 `UPSTREAM_UNAVAILABLE` when Frankfurter does not answer).
+- Field checks with one rule for all write endpoints: 400 when the request can't be read (missing field, wrong type, unknown field, badly written currency code), 422 when it breaks a rule (bill not above 0, tip outside 0 to 100, people outside 1 to 5, unknown currency). Every wrong field is listed in `errors`.
+
 ## [0.2.0] - 2026-12-19
 
 Stage 2 of the plan: automatic deploy.
