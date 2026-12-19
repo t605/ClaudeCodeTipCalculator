@@ -13,6 +13,9 @@ The site itself (GitHub Pages) is never load-tested: those are GitHub's servers,
 
 ## Run it on Windows
 
+If `winget` or `k6` is not recognized, see [docs/TROUBLESHOOTING.md](../docs/TROUBLESHOOTING.md).
+
+
 1. Install k6 (free), once. In PowerShell:
    ```powershell
    winget install k6 --source winget

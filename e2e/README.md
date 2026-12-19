@@ -6,6 +6,9 @@ Selectors: use `page.getByTestId(...)` with the ids listed in the main README, s
 
 ## First time on your computer
 
+The full one-time setup (winget, Node.js, Playwright, Postman, Newman, k6) and fixes for common errors are in [docs/TROUBLESHOOTING.md](../docs/TROUBLESHOOTING.md).
+
+
 In PowerShell, in the repository folder:
 
 ```powershell
