@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import {
   calculate,
   isShareCancel,
@@ -9,14 +9,16 @@ import {
   sanitizeDecimal,
   tipError,
 } from './calc'
-import { CURRENCIES, type Currency, DEFAULT_CURRENCY, formatMoney, isCurrency } from './money'
+import { formatOf, keepOrDefault } from './currencies'
+import { DEFAULT_CURRENCY, formatAmount } from './money'
 import { convert, formatRate, rateBetween } from './rates'
+import { useCurrencyList } from './useCurrencyList'
 import { useRates } from './useRates'
 import logo from './assets/logo.png'
 import './App.css'
 
 /** Bill, Tip and Number of people start empty (shown as the 0.00, 0 and 1 placeholders), so nothing has to be erased first. */
-const DEFAULTS = { bill: '', tip: '', currency: DEFAULT_CURRENCY as Currency, people: '' }
+const DEFAULTS = { bill: '', tip: '', currency: DEFAULT_CURRENCY as string, people: '' }
 
 /** Shown in a result box while the tip or the number of people is out of range. */
 const NO_VALUE = '—'
@@ -24,14 +26,25 @@ const NO_VALUE = '—'
 function App() {
   const [bill, setBill] = useState(DEFAULTS.bill)
   const [tip, setTip] = useState(DEFAULTS.tip)
-  const [currency, setCurrency] = useState<Currency>(DEFAULTS.currency)
+  const [currency, setCurrency] = useState<string>(DEFAULTS.currency)
   const [people, setPeople] = useState(DEFAULTS.people)
   /** Closed at start, so someone paying alone is not distracted by it. */
   const [splitOpen, setSplitOpen] = useState(false)
   const [shareNote, setShareNote] = useState('')
   /** Second currency to show the total in; '' means no conversion. */
-  const [convertTo, setConvertTo] = useState<Currency | ''>('')
-  const rates = useRates(convertTo !== '')
+  const [convertTo, setConvertTo] = useState<string>('')
+  /** The site's own currencies at first, then the Tip Calculator API's list when it answers. */
+  const list = useCurrencyList()
+  const codes = list.currencies.map((c) => c.code)
+  const rates = useRates(convertTo !== '', codes)
+  const formatMoney = (value: number, code: string) => formatAmount(value, formatOf(code, list.currencies))
+  const isListed = (value: string) => codes.includes(value)
+
+  // A currency switched off in the API disappears from the list: fall back to USD or no conversion.
+  useEffect(() => {
+    setCurrency((c) => keepOrDefault(c, list.currencies))
+    setConvertTo((c) => (c === '' || list.currencies.some((o) => o.code === c) ? c : ''))
+  }, [list.currencies])
 
   const tipProblem = tipError(tip)
   const peopleProblem = peopleError(people)
@@ -42,7 +55,7 @@ function App() {
       ? NO_VALUE
       : formatMoney(convert(value, currency, convertTo, rates.rates), convertTo)
 
-  const changeCurrency = (next: Currency) => {
+  const changeCurrency = (next: string) => {
     setCurrency(next)
     // Converting into the same currency means nothing, so switch conversion off.
     if (next === convertTo) setConvertTo('')
@@ -112,13 +125,14 @@ function App() {
             />
             <select
               aria-label="Currency" data-testid="currency-select"
+              data-source={list.source}
               className="unit-select"
               value={currency}
               onChange={(e) => {
-                if (isCurrency(e.target.value)) changeCurrency(e.target.value)
+                if (isListed(e.target.value)) changeCurrency(e.target.value)
               }}
             >
-              {CURRENCIES.map((c) => (
+              {codes.map((c) => (
                 <option key={c}>{c}</option>
               ))}
             </select>
@@ -171,10 +185,10 @@ function App() {
               id="convert-to" data-testid="convert-select"
               className="convert-select"
               value={convertTo}
-              onChange={(e) => setConvertTo(isCurrency(e.target.value) ? e.target.value : '')}
+              onChange={(e) => setConvertTo(isListed(e.target.value) ? e.target.value : '')}
             >
               <option value="">No conversion</option>
-              {CURRENCIES.filter((c) => c !== currency).map((c) => (
+              {codes.filter((c) => c !== currency).map((c) => (
                 <option key={c}>{c}</option>
               ))}
             </select>
@@ -190,14 +204,20 @@ function App() {
                 <span className="unit">{convertTo}</span>
               </div>
             </div>
-            <p data-testid="rates-note" className={'rates-note' + (rates.status === 'error' ? ' error' : '')} role="status" data-status={rates.status}>
+            <p
+              data-testid="rates-note"
+              className={'rates-note' + (rates.status === 'error' ? ' error' : '')}
+              role="status"
+              data-status={rates.status}
+              data-source={rates.rates?.source}
+            >
               {rates.status === 'loading' && 'Loading exchange rates…'}
               {(rates.status === 'ready' || rates.status === 'saved') && rates.rates && (
                 <>
-                  1 {currency} = {formatRate(rateBetween(currency, convertTo, rates.rates), convertTo)} {convertTo}
+                  1 {currency} = {formatRate(rateBetween(currency, convertTo, rates.rates), formatOf(convertTo, list.currencies))} {convertTo}
                   {' · '}
                   {rates.status === 'saved' ? 'offline, saved rates of ' : 'rates of '}
-                  {rates.rates.date} (Frankfurter)
+                  {rates.rates.date} ({rates.rates.source === 'api' ? 'Frankfurter via Tip Calculator API' : 'Frankfurter'})
                 </>
               )}
               {rates.status === 'error' && 'Exchange rates are unavailable. Check the internet connection.'}

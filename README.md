@@ -4,13 +4,13 @@ A mobile-first web app that works out the tip, the total and each person's share
 It is also a public practice target for web test automation: every control has a stable test id, and the rules below say exactly what the app should do.
 
 Link : https://t605.github.io/TipCalculator/
-**Current version:** 1.0.0 (see [CHANGELOG.md](CHANGELOG.md))
+**Current version:** 1.1.0 (see [CHANGELOG.md](CHANGELOG.md))
 
 ## Features
 - **Instant results:** tip amount, total, tip per person and total per person update as you type.
 - **Free tip percentage** from 0 to 100%, because usual tips differ by country.
 - **Bill splitting** between 1 and 5 people.
-- **Eight currencies** (USD by default; EUR, GBP, ILS, PLN, CZK, HUF, CHF), each written the way it usually is: `1,234.50` USD, `1.234,50` EUR, `1 234,50` PLN, `1'234.50` CHF, `1 235` HUF.
+- **Eight currencies** (USD by default; EUR, GBP, ILS, PLN, CZK, HUF, CHF), each written the way it usually is: `1,234.50` USD, `1.234,50` EUR, `1 234,50` PLN, `1'234.50` CHF, `1 235` HUF. The list comes from the app's own [API](#api), so a currency added there appears here too.
 - **Currency conversion:** show the total in a second currency, with the exchange rate and its date. Works offline with the last saved rates.
 - **Clear validation:** out-of-range input is marked with an error message and the results show "—" instead of a wrong number.
 - **Share result** through the phone's share sheet, or copied to the clipboard on desktop.
@@ -28,8 +28,10 @@ Link : https://t605.github.io/TipCalculator/
 - Android (Chrome, Edge, Samsung Internet): open the live demo, then menu > **Install app** or **Add to Home screen**.
 - iPhone (Safari): open the live demo, then **Share** > **Add to Home Screen**.
 
-## Exchange rates
-Rates come from [Frankfurter](https://frankfurter.dev), a free API with European Central Bank reference rates (no key needed). The app sends one request only when conversion is switched on, at most once a day, and keeps the answer in the browser's localStorage. Offline, it uses the last saved rates and says so; with nothing saved, it shows an error and a **Try again** button. ECB rates are published once per working day, so they are reference rates, not the rate a bank or card will charge.
+## Currencies and exchange rates
+When the page opens it asks the app's own [API](#api) for its currency list (`GET /v1/currencies?enabled=true`). Until the answer comes, and whenever the API does not answer, it uses its own eight currencies, so it always works.
+
+Rates come from [Frankfurter](https://frankfurter.dev), a free API with European Central Bank reference rates (no key needed). The app asks for them only when conversion is switched on, at most once a day: first from its own API (`GET /v1/rates`, which takes them from Frankfurter and keeps them for an hour), and straight from Frankfurter if the API does not answer. The rate line says which one answered. The answer is kept in the browser's localStorage. Offline, it uses the last saved rates and says so; with nothing saved, it shows an error and a **Try again** button. ECB rates are published once per working day, so they are reference rates, not the rate a bank or card will charge.
 
 ## Tech stack
 - [React 19](https://react.dev) + [TypeScript](https://www.typescriptlang.org) on [Vite](https://vite.dev)
@@ -61,13 +63,17 @@ Then open http://localhost:5173.
 ```
 src/
   calc.ts        tip, total and split calculation, input limits
-  money.ts       currencies and money format
-  rates.ts       exchange rates: download, saved copy, conversion
-  useRates.ts    React hook that loads the rates
+  money.ts       the built-in currencies and money format
+  api.ts         the API address and the shared request
+  currencies.ts  currency list from the API, built-in list as fallback
+  rates.ts       exchange rates: API first, then Frankfurter; saved copy, conversion
+  useCurrencyList.ts, useRates.ts   React hooks that load them
   App.tsx        the user interface
   *.test.ts      unit tests
 test-data/
-  frankfurter-rates.json   sample rate response for UI tests
+  api-currencies.json      sample API currency list (the eight plus SEK)
+  api-rates.json           sample API rate response
+  frankfurter-rates.json   sample Frankfurter rate response
 .github/workflows/deploy.yml   test, build and deploy on every push to main
 ```
 
@@ -93,13 +99,13 @@ Prefer these over text or CSS classes; they do not change when the design change
 |---|---|
 | `app-title`, `logo` | Heading and panda logo |
 | `bill-input` | Bill amount (accepts comma or dot) |
-| `currency-select` | Bill currency, USD by default |
+| `currency-select` | Bill currency, USD by default; its `data-source` is `api` once the API's list has arrived, `built-in` until then or when the API does not answer |
 | `tip-input` | Tip percent, 0-100 |
 | `tip-error` | Error under Tip, only while the tip is above 100 |
 | `tip-amount`, `total` | Results in the bill currency |
 | `convert-select` | "Convert to"; value `""` means No conversion |
 | `converted-total` | Total in the second currency (only while a second currency is chosen) |
-| `rates-note` | Rate line; its `data-status` is `loading`, `ready`, `saved` (offline copy) or `error` |
+| `rates-note` | Rate line; its `data-status` is `loading`, `ready`, `saved` (offline copy) or `error`, and its `data-source` is `api` or `frankfurter` (who sent the rates) |
 | `rates-retry` | "Try again", only when `data-status="error"` |
 | `split-toggle` | Opens and closes the split section (`aria-expanded`) |
 | `split-body` | Split section, only while open |
@@ -121,10 +127,19 @@ Every field also has a visible label, so `getByLabel('Bill')`, `getByLabel('Tota
 - People: empty counts as 1. `1` and `5` are valid; `0` or `6`-`99` show "Number of people must be from 1 to 5" and every result shows `—`. Only digits can be typed, at most two.
 - Money format is fixed per currency (it does not depend on the browser's language): USD/GBP/ILS `1,234.50`, EUR `1.234,50`, PLN/CZK `1 234,50` (plain space), CHF `1'234.50`, HUF `1 235` (no decimals).
 - "Convert to" lists every currency except the bill currency. Choosing the same currency for the bill switches conversion off.
-- With the sample rates below and the example above (bill `321.00`, tip `10`, 2 people), choosing ILS gives `1 USD = 3.2000 ILS · rates of 2026-12-14 (Frankfurter)`, Total in ILS `1,129.92` and per person `564.96`; offline it says `offline, saved rates of …`.
+- Both selects show the API's switched-on currencies: the site's eight in their usual order, then any added in the API (for example SEK). A currency switched off in the API disappears; if it was chosen, the bill goes back to USD and conversion to No conversion.
+- With the sample rates below and the example above (bill `321.00`, tip `10`, 2 people), choosing ILS gives `1 USD = 3.2000 ILS · rates of 2026-12-14 (Frankfurter via Tip Calculator API)` from the API, or `… (Frankfurter)` when the rates came straight from Frankfurter, Total in ILS `1,129.92` and per person `564.96`; offline it says `offline, saved rates of …`.
 
-### Making exchange rates predictable
-Rates come from one request: `GET https://api.frankfurter.dev/v2/rates?base=EUR&quotes=USD,GBP,ILS,PLN,CZK,HUF,CHF`. Answer it yourself with `test-data/frankfurter-rates.json` (round numbers: 1 EUR = 1.25 USD = 4 ILS, so 1 USD = 3.2 ILS), and start each test with clean storage, because the app keeps the downloaded rates for the day in localStorage under `tip-calculator:rates`.
+### Making currencies and exchange rates predictable
+The page makes up to three requests, and a test can answer each one itself:
+
+| Request | Sample answer |
+|---|---|
+| `GET https://tip-calculator-api.yeruhi.workers.dev/v1/currencies?enabled=true` (on page load) | `test-data/api-currencies.json`: the eight currencies plus SEK |
+| `GET https://tip-calculator-api.yeruhi.workers.dev/v1/rates?base=USD&quotes=...` (when conversion is switched on) | `test-data/api-rates.json` |
+| `GET https://api.frankfurter.dev/v2/rates?base=EUR&quotes=USD,GBP,ILS,PLN,CZK,HUF,CHF` (only if the API's rates fail) | `test-data/frankfurter-rates.json` |
+
+Both rate samples use the same round numbers (1 EUR = 1.25 USD = 4 ILS, so 1 USD = 3.2 ILS). Start each test with clean storage, because the app keeps the downloaded rates for the day in localStorage under `tip-calculator:rates`.
 
 Playwright example:
 
@@ -135,20 +150,23 @@ import { test, expect } from '@playwright/test'
 test.use({ serviceWorkers: 'block' })
 
 test('converts the total to ILS', async ({ page }) => {
-  await page.route('https://api.frankfurter.dev/v2/rates**', (route) =>
-    route.fulfill({ path: 'test-data/frankfurter-rates.json' }),
-  )
+  await page.route('**/v1/currencies**', (route) => route.fulfill({ path: 'test-data/api-currencies.json' }))
+  await page.route('**/v1/rates**', (route) => route.fulfill({ path: 'test-data/api-rates.json' }))
   await page.goto('http://localhost:5173')
+  await expect(page.getByTestId('currency-select')).toHaveAttribute('data-source', 'api')
   await page.getByTestId('bill-input').fill('321.00')
   await page.getByTestId('tip-input').fill('10')
   await page.getByTestId('split-toggle').click() // the split section starts closed
   await page.getByTestId('people-input').fill('2')
   await page.getByTestId('convert-select').selectOption('ILS')
   await expect(page.getByTestId('rates-note')).toHaveAttribute('data-status', 'ready')
+  await expect(page.getByTestId('rates-note')).toHaveAttribute('data-source', 'api')
   await expect(page.getByTestId('converted-total')).toHaveText('1,129.92')
 })
 ```
 
-Error and offline cases: answer with `route.fulfill({ status: 503 })` or `route.abort()` (no saved rates gives `data-status="error"` and the Try again button), or first save rates for an earlier day in localStorage and then abort the request (gives `data-status="saved"`).
+The API is down: `route.abort()` the two API requests and answer Frankfurter with `test-data/frankfurter-rates.json`. The page then shows its own eight currencies (`data-source="built-in"`) and the rate line ends in `(Frankfurter)` with `data-source="frankfurter"`, with the same numbers.
+
+Error and offline cases: abort or answer `route.fulfill({ status: 503 })` both the API's rates and Frankfurter (no saved rates gives `data-status="error"` and the Try again button), or first save rates for an earlier day in localStorage and then abort both (gives `data-status="saved"`).
 
 Share: desktop Chromium usually has no share sheet, so the app copies the text instead; grant `clipboard-read` and `clipboard-write` permissions to check the copied text.

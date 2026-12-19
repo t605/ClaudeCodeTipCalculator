@@ -1,0 +1,13 @@
+{
+  "base": "USD",
+  "rates": [
+    {"quote": "CHF", "rate": 0.744, "date": "2026-12-14"},
+    {"quote": "CZK", "rate": 20.0, "date": "2026-12-14"},
+    {"quote": "EUR", "rate": 0.8, "date": "2026-12-14"},
+    {"quote": "GBP", "rate": 0.64, "date": "2026-12-14"},
+    {"quote": "HUF", "rate": 320.0, "date": "2026-12-14"},
+    {"quote": "ILS", "rate": 3.2, "date": "2026-12-14"},
+    {"quote": "PLN", "rate": 3.6, "date": "2026-12-14"},
+    {"quote": "SEK", "rate": 10.0, "date": "2026-12-14"}
+  ]
+}

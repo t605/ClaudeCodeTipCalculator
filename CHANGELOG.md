@@ -3,6 +3,19 @@
 All notable changes to Tip Calculator are listed here.
 Versions follow [Semantic Versioning](https://semver.org/).
 
+## [1.1.0] - 2026-12-19
+
+The site now uses its own API (stage 9a of the API plan).
+
+### Added
+- The currency list comes from the Tip Calculator API (`GET /v1/currencies?enabled=true`): a currency the admin adds there, for example SEK, appears in both selects with its own money format; one switched off disappears. Until the API answers, and whenever it doesn't, the site uses its own eight currencies.
+- `data-source` on `currency-select` (`api` or `built-in`) and on `rates-note` (`api` or `frankfurter`), so tests can see where the data came from.
+- Sample API answers for UI tests: `test-data/api-currencies.json` and `test-data/api-rates.json`.
+
+### Changed
+- Exchange rates come from the API first (`GET /v1/rates`); if it does not answer, straight from Frankfurter as before. The rate line says `(Frankfurter via Tip Calculator API)` or `(Frankfurter)`.
+- Rates saved by version 1.0.0 are in an older format and are downloaded again once.
+
 ## [1.0.0] - 2026-12-14
 
 First public release. The app is ready for everyday use on a phone and as a practice target for web test automation.
