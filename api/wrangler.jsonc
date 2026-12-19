@@ -7,6 +7,8 @@
   "main": "src/index.ts",
   "compatibility_date": "2026-12-01",
   "observability": { "enabled": true },
+  // openapi.yaml is served by GET /v1/openapi.yaml and shown by GET /v1/docs.
+  "rules": [{ "type": "Text", "globs": ["**/*.yaml"], "fallthrough": true }],
   // The database. Its tables come from the files in migrations/, applied by the deploy workflow.
   "d1_databases": [
     {
@@ -16,6 +18,8 @@
       "migrations_dir": "migrations"
     }
   ],
+  // Every night at 03:00 UTC the test data goes back to 8 currencies and 0 bills.
+  "triggers": { "crons": ["0 3 * * *"] },
   "vars": {
     // Replaced by the deploy workflow with the commit it deploys.
     "COMMIT_SHA": "local"

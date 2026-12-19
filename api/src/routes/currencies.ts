@@ -18,6 +18,7 @@ import { requireDb } from '../lib/db'
 import { requireRole } from '../lib/auth'
 import { fetchCurrencyName, DEFAULT_FRANKFURTER_URL } from '../lib/frankfurter'
 import { readJsonObject as readJson } from '../lib/body'
+import { countBillsInCurrency } from '../lib/bills'
 
 const DECIMAL_SEPARATORS = ['.', ',']
 const GROUP_SEPARATORS = [',', '.', ' ', "'", '']
@@ -187,6 +188,10 @@ currencyRoutes.delete('/v1/currencies/:code', requireRole('admin'), async (c) =>
   const current = await existing(db, code)
   if (current.isDefault) {
     throw new ApiError(409, 'CURRENCY_IS_DEFAULT', 'Conflict', `${code} is the default currency and cannot be deleted`)
+  }
+  const inUse = await countBillsInCurrency(db, code)
+  if (inUse > 0) {
+    throw new ApiError(409, 'CURRENCY_IN_USE', 'Conflict', `${inUse} saved bill(s) use ${code}; switch it off instead, or delete those bills first`)
   }
   await deleteCurrency(db, code)
   return c.body(null, 204)

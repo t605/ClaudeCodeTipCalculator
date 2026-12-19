@@ -9,6 +9,10 @@ import { ApiError, problem, problemFromError } from './lib/errors'
 import { calculateRoutes } from './routes/calculate'
 import { currencyRoutes } from './routes/currencies'
 import { authRoutes } from './routes/auth'
+import { billRoutes } from './routes/bills'
+import { docsRoutes } from './routes/docs'
+import { rateRoutes } from './routes/rates'
+import { adminRoutes } from './routes/admin'
 import { databaseAnswers } from './lib/currencies'
 
 export const API_VERSION: string = pkg.version
@@ -25,7 +29,7 @@ export function createApp() {
       origin: ALLOWED_ORIGINS,
       allowMethods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
       allowHeaders: ['Content-Type', 'Authorization'],
-      exposeHeaders: ['Location', 'X-Request-Id'],
+      exposeHeaders: ['Location', 'X-Request-Id', 'X-Cache'],
       maxAge: 600,
     }),
   )
@@ -53,6 +57,10 @@ export function createApp() {
   app.route('/', calculateRoutes)
   app.route('/', currencyRoutes)
   app.route('/', authRoutes)
+  app.route('/', billRoutes)
+  app.route('/', rateRoutes)
+  app.route('/', adminRoutes)
+  app.route('/', docsRoutes)
 
   app.notFound((c) => problem(c, 404, 'ROUTE_NOT_FOUND', 'Not found', `There is no ${new URL(c.req.url).pathname}`))
 

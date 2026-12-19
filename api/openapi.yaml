@@ -1,11 +1,12 @@
 openapi: 3.1.0
 info:
   title: Tip Calculator API
-  version: 0.6.0
+  version: 0.10.0
   description: |
     REST API for Tip Calculator (https://t605.github.io/TipCalculator/) on Cloudflare Workers.
-    Service endpoints, the common error format, the tip calculation, logging in and currencies
-    (read by anyone, changed by the admin). Saved bills are added in a later stage (see api/README.md).
+    Service endpoints, the common error format, the tip calculation, logging in, currencies
+    (read by anyone, changed by the admin), saved bills (each user keeps their own),
+    exchange rates, and a reset of the test data (by the admin and every night at 03:00 UTC).
 servers:
   - url: https://tip-calculator-api.yeruhi.workers.dev/v1
     description: Live (subdomain may differ)
@@ -16,6 +17,7 @@ paths:
     get:
       summary: Is the API alive
       operationId: getHealth
+      security: []
       responses:
         '200':
           description: The API answers.
@@ -36,6 +38,7 @@ paths:
     get:
       summary: Deployed version
       operationId: getVersion
+      security: []
       responses:
         '200':
           description: Version and commit.
@@ -45,7 +48,7 @@ paths:
                 type: object
                 required: [version, commit]
                 properties:
-                  version: { type: string, pattern: '^\d+\.\d+\.\d+$', examples: ['0.6.0'] }
+                  version: { type: string, pattern: '^\d+\.\d+\.\d+$', examples: ['0.10.0'] }
                   commit: { type: string, examples: ['3150ef4', 'local'] }
         '405': { $ref: '#/components/responses/MethodNotAllowed' }
   /auth/token:
@@ -53,6 +56,7 @@ paths:
       summary: Log in and get a token for 1 hour
       description: Send the token as Authorization Bearer to the endpoints that change data.
       operationId: getToken
+      security: []
       requestBody:
         required: true
         content:
@@ -87,6 +91,7 @@ paths:
     get:
       summary: List the currencies
       operationId: listCurrencies
+      security: []
       parameters:
         - name: enabled
           in: query
@@ -145,6 +150,7 @@ paths:
     get:
       summary: One currency
       operationId: getCurrency
+      security: []
       parameters:
         - name: code
           in: path
@@ -224,11 +230,211 @@ paths:
         '403': { $ref: '#/components/responses/Problem' }
         '404': { $ref: '#/components/responses/Problem' }
         '409': { $ref: '#/components/responses/Problem' }
+  /bills:
+    get:
+      summary: My saved bills, newest first
+      operationId: listBills
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 50, default: 20 } }
+        - { name: offset, in: query, schema: { type: integer, minimum: 0, default: 0 } }
+      responses:
+        '200':
+          description: One page of the user's own bills.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, total, limit, offset]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/Bill' } }
+                  total: { type: integer }
+                  limit: { type: integer }
+                  offset: { type: integer }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '503': { $ref: '#/components/responses/Problem' }
+    post:
+      summary: Save a bill; the server calculates the amounts
+      operationId: addBill
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [bill, tipPercent, people, currency]
+              properties:
+                bill: { type: number, exclusiveMinimum: 0, examples: [120.5] }
+                tipPercent: { type: number, minimum: 0, maximum: 100, examples: [12] }
+                people: { type: integer, minimum: 1, maximum: 5, examples: [3] }
+                currency: { $ref: '#/components/schemas/CurrencyCode' }
+                note: { type: [string, 'null'], maxLength: 200, examples: ['Dinner in Tel Aviv'] }
+      responses:
+        '201':
+          description: Saved.
+          headers:
+            Location: { schema: { type: string } }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Bill' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '503': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+  /bills/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      summary: One of my bills
+      operationId: getBill
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: The bill., content: { application/json: { schema: { $ref: '#/components/schemas/Bill' } } } }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '503': { $ref: '#/components/responses/Problem' }
+        '404': { description: 'No such bill, or it belongs to someone else (code BILL_NOT_FOUND).', content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } } }
+    put:
+      summary: Replace a bill (note is cleared if not sent)
+      operationId: replaceBill
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [bill, tipPercent, people, currency]
+              properties:
+                bill: { type: number, exclusiveMinimum: 0, examples: [120.5] }
+                tipPercent: { type: number, minimum: 0, maximum: 100, examples: [12] }
+                people: { type: integer, minimum: 1, maximum: 5, examples: [3] }
+                currency: { $ref: '#/components/schemas/CurrencyCode' }
+                note: { type: [string, 'null'], maxLength: 200, examples: ['Dinner in Tel Aviv'] }
+      responses:
+        '200': { description: The bill after the change., content: { application/json: { schema: { $ref: '#/components/schemas/Bill' } } } }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '503': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+    patch:
+      summary: Change some fields of a bill; the amounts are recalculated
+      operationId: changeBill
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              minProperties: 1
+              properties:
+                bill: { type: number, exclusiveMinimum: 0 }
+                tipPercent: { type: number, minimum: 0, maximum: 100 }
+                people: { type: integer, minimum: 1, maximum: 5 }
+                currency: { $ref: '#/components/schemas/CurrencyCode' }
+                note: { type: [string, 'null'], maxLength: 200 }
+      responses:
+        '200': { description: The bill after the change., content: { application/json: { schema: { $ref: '#/components/schemas/Bill' } } } }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '503': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+    delete:
+      summary: Delete one of my bills
+      operationId: deleteBill
+      security: [{ bearerAuth: [] }]
+      responses:
+        '204': { description: Deleted. }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '503': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+  /admin/reset:
+    post:
+      summary: Put the test data back to the start (8 currencies, 0 bills)
+      description: |
+        Deletes every saved bill and every currency, then adds the eight site currencies again,
+        in one transaction. The same reset runs every night at 03:00 UTC. Admin only.
+      operationId: resetTestData
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200':
+          description: The data is back to the start.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [currencies, bills, resetAt]
+                properties:
+                  currencies: { type: integer, examples: [8] }
+                  bills: { type: integer, examples: [0] }
+                  resetAt: { type: string, format: date-time }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { description: 'The token is not the admin''s (code FORBIDDEN_ROLE).', content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } } }
+        '405': { $ref: '#/components/responses/MethodNotAllowed' }
+        '503': { $ref: '#/components/responses/Problem' }
+  /rates:
+    get:
+      summary: Today's exchange rates between the API's currencies
+      description: |
+        Rates come from Frankfurter and are kept for 1 hour; X-Cache says whether this answer
+        needed a new Frankfurter call. POST /calculate with convertTo uses the same rates.
+      operationId: getRates
+      security: []
+      parameters:
+        - name: base
+          in: query
+          required: true
+          description: The currency to convert from. Must be a switched-on currency from GET /currencies.
+          schema: { $ref: '#/components/schemas/CurrencyCode' }
+        - name: quotes
+          in: query
+          required: false
+          description: Codes separated by commas. Without it, every switched-on currency except the base.
+          schema: { type: string, pattern: '^[A-Z]{3}(,[A-Z]{3})*$', examples: ['ILS,EUR'] }
+      responses:
+        '200':
+          description: One rate per quote, sorted by code. Each has the date Frankfurter published it.
+          headers:
+            X-Cache:
+              description: HIT when every rate came from the 1-hour cache, MISS when Frankfurter was asked.
+              schema: { type: string, enum: [HIT, MISS] }
+            Cache-Control:
+              schema: { type: string, examples: ['public, max-age=3600'] }
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [base, rates]
+                properties:
+                  base: { $ref: '#/components/schemas/CurrencyCode' }
+                  rates:
+                    type: array
+                    items:
+                      type: object
+                      required: [quote, rate, date]
+                      properties:
+                        quote: { $ref: '#/components/schemas/CurrencyCode' }
+                        rate: { type: number, exclusiveMinimum: 0, examples: [3.3321] }
+                        date: { type: string, format: date }
+        '400': { $ref: '#/components/responses/Problem' }
+        '405': { $ref: '#/components/responses/MethodNotAllowed' }
+        '422': { $ref: '#/components/responses/Problem' }
+        '503': { $ref: '#/components/responses/Problem' }
   /calculate:
     post:
       summary: Calculate the tip, the total and the share per person
       description: Same calculation as the site (shared src/calc.ts and src/money.ts). Nothing is saved.
       operationId: calculate
+      security: []
       requestBody:
         required: true
         content:
@@ -244,7 +450,7 @@ paths:
                 currency: { $ref: '#/components/schemas/CurrencyCode' }
                 convertTo:
                   $ref: '#/components/schemas/CurrencyCode'
-                  description: Optional. Also shows the amounts in this currency at today's Frankfurter rate.
+                  description: Optional. Also shows the amounts in this currency at today's Frankfurter rate (the same 1-hour cache as GET /rates).
       responses:
         '200':
           description: The amounts, rounded to cents, and how the site writes them.
@@ -311,6 +517,24 @@ components:
         groupSeparator: { type: string, examples: [','] }
         enabled: { type: boolean }
         isDefault: { type: boolean }
+    Bill:
+      type: object
+      required: [id, owner, bill, tipPercent, people, currency, note, tipAmount, total, tipPerPerson, totalPerPerson, formatted, createdAt, updatedAt]
+      properties:
+        id: { type: string, format: uuid }
+        owner: { type: string, enum: [admin, demo] }
+        bill: { type: number }
+        tipPercent: { type: number }
+        people: { type: integer }
+        currency: { $ref: '#/components/schemas/CurrencyCode' }
+        note: { type: [string, 'null'] }
+        tipAmount: { type: number, examples: [14.46] }
+        total: { type: number, examples: [134.96] }
+        tipPerPerson: { type: number }
+        totalPerPerson: { type: number }
+        formatted: { $ref: '#/components/schemas/FormattedAmounts' }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
     FormattedAmounts:
       type: object
       required: [tipAmount, total, tipPerPerson, totalPerPerson]
@@ -376,11 +600,6 @@ components:
         Allow:
           schema: { type: string }
           description: Methods this path supports, for example "GET, HEAD".
-      content:
-        application/problem+json:
-          schema: { $ref: '#/components/schemas/Problem' }
-    NotFound:
-      description: Unknown path (code ROUTE_NOT_FOUND).
       content:
         application/problem+json:
           schema: { $ref: '#/components/schemas/Problem' }
