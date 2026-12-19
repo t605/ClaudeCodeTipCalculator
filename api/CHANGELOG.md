@@ -2,6 +2,17 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). The site has its own changelog in the repository root.
 
+## [0.2.0] - 2026-12-19
+
+Stage 2 of the plan: automatic deploy.
+
+### Added
+- The API workflow deploys to Cloudflare Workers after the tests pass on `main`, then checks that the live `/v1/health` answers and `/v1/version` shows the deployed commit.
+- The deploy is skipped with a warning while the Cloudflare secrets are missing.
+
+### Changed
+- Pushes that change only the API no longer rebuild the GitHub Pages site.
+
 ## [0.1.0] - 2026-12-19
 
 Stage 1 of the plan: the skeleton.

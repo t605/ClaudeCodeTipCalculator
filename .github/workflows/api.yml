@@ -1,7 +1,9 @@
-name: API checks
+name: API checks and deploy
 
 # Runs the API's tests and type check on every pull request and push that touches the API.
-# Deploying to Cloudflare is added in stage 2.
+# On main, after the tests pass, it deploys the API to Cloudflare Workers and checks /v1/health.
+# Deploying needs two repository secrets: CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID.
+# Until both exist, the deploy job is skipped with a warning instead of failing.
 on:
   pull_request:
     paths: ['api/**', 'src/calc.ts', 'src/money.ts', '.github/workflows/api.yml']
@@ -29,3 +31,53 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run typecheck
+
+  deploy:
+    needs: test
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    concurrency:
+      group: api-deploy
+      cancel-in-progress: false
+    defaults:
+      run:
+        working-directory: api
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - name: Skip if the Cloudflare secrets are not set yet
+        if: env.CLOUDFLARE_API_TOKEN == '' || env.CLOUDFLARE_ACCOUNT_ID == ''
+        run: echo "::warning title=API not deployed::Add the repository secrets CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID, then run this workflow again."
+      - uses: actions/checkout@v4
+        if: env.CLOUDFLARE_API_TOKEN != '' && env.CLOUDFLARE_ACCOUNT_ID != ''
+      - uses: actions/setup-node@v4
+        if: env.CLOUDFLARE_API_TOKEN != '' && env.CLOUDFLARE_ACCOUNT_ID != ''
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: api/package-lock.json
+      - run: npm ci
+        if: env.CLOUDFLARE_API_TOKEN != '' && env.CLOUDFLARE_ACCOUNT_ID != ''
+      - name: Deploy to Cloudflare Workers
+        id: deploy
+        if: env.CLOUDFLARE_API_TOKEN != '' && env.CLOUDFLARE_ACCOUNT_ID != ''
+        run: |
+          npx wrangler deploy --var "COMMIT_SHA:${GITHUB_SHA}" | tee deploy.log
+          url=$(grep -oE 'https://[a-z0-9.-]+\.workers\.dev' deploy.log | head -n 1)
+          if [ -z "$url" ]; then echo "::error::Could not find the workers.dev address in the deploy output."; exit 1; fi
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+      - name: Check the live API answers
+        if: env.CLOUDFLARE_API_TOKEN != '' && env.CLOUDFLARE_ACCOUNT_ID != ''
+        env:
+          API_URL: ${{ steps.deploy.outputs.url }}
+        run: |
+          for i in 1 2 3 4 5; do
+            if curl -fsS "$API_URL/v1/health" | tee health.json | grep -q '"status":"ok"'; then break; fi
+            echo "Not ready yet, waiting..."; sleep 5
+          done
+          grep -q '"status":"ok"' health.json
+          curl -fsS "$API_URL/v1/version" | tee version.json
+          grep -q "\"commit\":\"${GITHUB_SHA}\"" version.json
+          echo "### API deployed" >> "$GITHUB_STEP_SUMMARY"
+          echo "$API_URL/v1/health" >> "$GITHUB_STEP_SUMMARY"
