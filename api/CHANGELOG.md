@@ -2,6 +2,21 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). The site has its own changelog in the repository root.
 
+## [0.4.0] - 2026-12-19
+
+Stage 4 of the plan: the database and reading currencies.
+
+### Added
+- Cloudflare D1 database with migrations: the `currencies` table and the eight site currencies, written the same way as `src/money.ts`.
+- `GET /v1/currencies` (with `?enabled=true|false`) and `GET /v1/currencies/{code}` (404 `CURRENCY_NOT_FOUND`, 400 `CODE_FORMAT`).
+- 503 `DB_UNAVAILABLE` when the database does not answer.
+- The deploy workflow applies migrations before deploying and checks that `/v1/health` reports `db: ok`.
+
+### Changed
+- `/v1/health` reports `db: ok` once the database answers.
+- `POST /v1/calculate` takes currencies and their formats from the database, so a currency added there can be used at once; a switched-off one gives 422 `CURRENCY_DISABLED`.
+- `src/money.ts` has `formatAmount(value, format)`, used by both the site and the API.
+
 ## [0.3.0] - 2026-12-19
 
 Stage 3 of the plan: the tip calculation.

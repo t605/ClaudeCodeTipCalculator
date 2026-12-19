@@ -36,7 +36,12 @@ export function isCurrency(value: unknown): value is Currency {
 
 /** Writes an amount the way it is usually written for that currency, without the currency code. */
 export function formatMoney(value: number, currency: Currency): string {
-  const { decimal, group, decimals } = MONEY_FORMATS[currency]
+  return formatAmount(value, MONEY_FORMATS[currency])
+}
+
+/** Writes an amount with the given format. The API uses it for currencies kept in its database. */
+export function formatAmount(value: number, format: MoneyFormat): string {
+  const { decimal, group, decimals } = format
   const safe = Number.isFinite(value) ? Math.abs(value) : 0
   const [whole, fraction] = safe.toFixed(decimals).split('.')
   const grouped = whole.replace(/\B(?=(\d{3})+(?!\d))/g, group)

@@ -7,6 +7,15 @@
   "main": "src/index.ts",
   "compatibility_date": "2026-12-01",
   "observability": { "enabled": true },
+  // The database. Its tables come from the files in migrations/, applied by the deploy workflow.
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "tip-calculator-db",
+      "database_id": "7d5e8d6c-fe72-4cde-b5cb-192c7ceadcbf",
+      "migrations_dir": "migrations"
+    }
+  ],
   "vars": {
     // Replaced by the deploy workflow with the commit it deploys.
     "COMMIT_SHA": "local"
