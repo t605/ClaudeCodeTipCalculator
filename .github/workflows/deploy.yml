@@ -3,19 +3,23 @@ name: Deploy to GitHub Pages
 on:
   push:
     branches: [main]
-    # Changes only to the API or the Postman collection don't change the site, so they don't rebuild it.
-    paths-ignore: ['api/**', '.github/workflows/api.yml', 'postman/**', '.github/workflows/api-tests.yml', 'load/**', '.github/workflows/load-test.yml']
+    # Changes only to the API, the Postman collection, the load test or the UI tests don't change
+    # the site, so they don't rebuild it.
+    paths-ignore: ['api/**', '.github/workflows/api.yml', 'postman/**', '.github/workflows/api-tests.yml', 'load/**', '.github/workflows/load-test.yml', 'e2e/**', 'playwright.config.ts', '.github/workflows/ui-tests.yml']
   workflow_dispatch:
     inputs:
       report_run_id:
         description: 'Run of "API tests" whose report to publish (empty: the latest finished one)'
+        required: false
+      ui_report_run_id:
+        description: 'Run of "UI tests (Playwright)" whose report to publish (empty: the latest finished one)'
         required: false
 
 permissions:
   contents: read
   pages: write
   id-token: write
-  actions: read # to download the API test report
+  actions: read # to download the test reports
 
 concurrency:
   group: pages
@@ -46,6 +50,20 @@ jobs:
             echo "Added the API test report from run $RUN_ID"
           else
             echo "::notice::No API test report yet, so the site has none."
+          fi
+      # And the latest Playwright report at /reports/playwright/ (made by ui-tests.yml).
+      - name: Add the latest UI test report
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ inputs.ui_report_run_id }}
+        run: |
+          if [ -z "$RUN_ID" ]; then
+            RUN_ID=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow ui-tests.yml --branch main --status completed --limit 1 --json databaseId --jq '.[0].databaseId // empty' || true)
+          fi
+          if [ -n "$RUN_ID" ] && gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" --name playwright-report --dir dist/reports/playwright; then
+            echo "Added the UI test report from run $RUN_ID"
+          else
+            echo "::notice::No UI test report yet, so the site has none."
           fi
       - uses: actions/upload-pages-artifact@v3
         with:

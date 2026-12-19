@@ -32,6 +32,7 @@ Version lives in `package.json` and is shown in the app (`data-testid="app-versi
 - `CHANGELOG.md` - release notes
 - `index.html`, `vite.config.ts`, `vitest.config.ts` (site tests; leaves out `api/`), `tsconfig.json`, `package.json`
 - `postman/` - export of the Postman collection and a password-free environment; `.github/workflows/api-tests.yml` runs it with Newman (04:00 UTC, after API deploys, on push to postman/, by hand) and starts `deploy.yml`, which puts the report at `/reports/postman/` on the site. Needs repo secrets ADMIN_PASSWORD and DEMO_PASSWORD. The PWA must not answer for `/reports/` (`navigateFallbackDenylist` in vite.config.ts).
+- `.github/workflows/ui-tests.yml` runs `npx playwright test` (e2e/) against the live site: 04:30 UTC, after a push-triggered site deploy, on push/PR to e2e/ or playwright.config.ts, by hand. It starts `deploy.yml` with `ui_report_run_id`, which puts the report at `/reports/playwright/`. Report deploys are workflow_dispatch, which ui-tests skips, so there is no loop.
 - `load/` - light k6 load test of the live API (10 VUs, 1 min, read-only; owner's yes 2026-12-19); `.github/workflows/load-test.yml` runs it by hand only. Keep it light: Cloudflare free plan is 100 000 requests a day, and never load-test GitHub Pages.
 - `api/` - the Tip Calculator API (Cloudflare Workers + Hono, own `package.json`, tests and `README.md`). Built stage by stage from the owner's plan doc "План своего API для Tip Calculator"; its contract is folder 5 of the Postman collection "Tip Calculator". `.github/workflows/api.yml` runs its tests. No secrets in git: `api/.dev.vars` is ignored.
 
@@ -40,7 +41,7 @@ Needs Node.js (nodejs.org). `npm install`, then `npm run dev` (http://localhost:
 A terminal opened before Node was installed will not find `npm`; open a new one.
 
 ## Testing
-The owner writes the UI tests himself, test by test, to learn Playwright. `e2e/` + `playwright.config.ts` are the base he asked for on 2026-12-19 (one example spec, desktop Chrome + Pixel 7, baseURL from BASE_URL, live site by default); don't add tests there unless he asks. Vitest leaves out `e2e/**`. `npm test` (Vitest), `npx tsc -b`, `npx vite build`. The UI was checked by hand in a browser at 375px and desktop width in light and dark mode; not tested on a real phone.
+The owner writes the UI tests himself, test by test, to learn Playwright. `e2e/` + `playwright.config.ts` are the base he asked for on 2026-12-19 (one example spec, desktop Chrome + Pixel 7, baseURL from BASE_URL, live site by default); don't add tests there unless he asks, and don't change his assertions: if one fails in CI, tell him which and why. Vitest leaves out `e2e/**`. `npm test` (Vitest), `npx tsc -b`, `npx vite build`. The UI was checked by hand in a browser at 375px and desktop width in light and dark mode; not tested on a real phone.
 
 ## Publishing
 - Installable PWA via `vite-plugin-pwa` (manifest + service worker generated at build). `base: './'` in `vite.config.ts` so it works under a GitHub Pages sub-path.
