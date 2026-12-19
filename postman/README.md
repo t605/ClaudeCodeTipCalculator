@@ -15,6 +15,9 @@ Export it again so the nightly run uses the new version:
 
 ## Running it on your computer
 
+One-time setup and common Newman errors: [docs/TROUBLESHOOTING.md](../docs/TROUBLESHOOTING.md).
+
+
 ```powershell
 npm install --global newman newman-reporter-htmlextra
 newman run postman/tip-calculator.postman_collection.json -e postman/live.postman_environment.json --env-var "adminPassword=..." --env-var "demoPassword=..." -r "cli,htmlextra"
