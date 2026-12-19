@@ -1,11 +1,11 @@
 openapi: 3.1.0
 info:
   title: Tip Calculator API
-  version: 0.5.0
+  version: 0.6.0
   description: |
     REST API for Tip Calculator (https://t605.github.io/TipCalculator/) on Cloudflare Workers.
-    Service endpoints, the common error format, the tip calculation, reading currencies and
-    logging in. Changing currencies and saved bills are added in later stages (see api/README.md).
+    Service endpoints, the common error format, the tip calculation, logging in and currencies
+    (read by anyone, changed by the admin). Saved bills are added in a later stage (see api/README.md).
 servers:
   - url: https://tip-calculator-api.yeruhi.workers.dev/v1
     description: Live (subdomain may differ)
@@ -45,7 +45,7 @@ paths:
                 type: object
                 required: [version, commit]
                 properties:
-                  version: { type: string, pattern: '^\d+\.\d+\.\d+$', examples: ['0.5.0'] }
+                  version: { type: string, pattern: '^\d+\.\d+\.\d+$', examples: ['0.6.0'] }
                   commit: { type: string, examples: ['3150ef4', 'local'] }
         '405': { $ref: '#/components/responses/MethodNotAllowed' }
   /auth/token:
@@ -107,6 +107,40 @@ paths:
         '400': { $ref: '#/components/responses/Problem' }
         '405': { $ref: '#/components/responses/MethodNotAllowed' }
         '503': { $ref: '#/components/responses/Problem' }
+    post:
+      summary: Add a currency (admin)
+      description: The code must be one Frankfurter knows; the name comes from Frankfurter unless sent. At most 15 currencies.
+      operationId: addCurrency
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [code, decimals, decimalSeparator, groupSeparator]
+              properties:
+                code: { $ref: '#/components/schemas/CurrencyCode' }
+                name: { type: string, minLength: 1, maxLength: 60 }
+                decimals: { type: integer, minimum: 0, maximum: 3 }
+                decimalSeparator: { type: string, enum: ['.', ','] }
+                groupSeparator: { type: string, enum: [',', '.', ' ', "'", ''] }
+                enabled: { type: boolean, default: true }
+      responses:
+        '201':
+          description: Added.
+          headers:
+            Location: { schema: { type: string, examples: ['/v1/currencies/SEK'] } }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Currency' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+        '503': { $ref: '#/components/responses/Problem' }
   /currencies/{code}:
     get:
       summary: One currency
@@ -126,6 +160,70 @@ paths:
         '404': { $ref: '#/components/responses/Problem' }
         '405': { $ref: '#/components/responses/MethodNotAllowed' }
         '503': { $ref: '#/components/responses/Problem' }
+    put:
+      summary: Replace every editable field (admin)
+      operationId: replaceCurrency
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: '#/components/parameters/Code' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [name, decimals, decimalSeparator, groupSeparator, enabled]
+              properties:
+                name: { type: string, minLength: 1, maxLength: 60 }
+                decimals: { type: integer, minimum: 0, maximum: 3 }
+                decimalSeparator: { type: string, enum: ['.', ','] }
+                groupSeparator: { type: string, enum: [',', '.', ' ', "'", ''] }
+                enabled: { type: boolean, description: The default currency must stay true. }
+      responses:
+        '200': { description: The currency after the change., content: { application/json: { schema: { $ref: '#/components/schemas/Currency' } } } }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+    patch:
+      summary: Change some fields (admin)
+      operationId: changeCurrency
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: '#/components/parameters/Code' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              minProperties: 1
+              properties:
+                name: { type: string, minLength: 1, maxLength: 60 }
+                decimals: { type: integer, minimum: 0, maximum: 3 }
+                decimalSeparator: { type: string, enum: ['.', ','] }
+                groupSeparator: { type: string, enum: [',', '.', ' ', "'", ''] }
+                enabled: { type: boolean, description: The default currency must stay true. }
+      responses:
+        '200': { description: The currency after the change., content: { application/json: { schema: { $ref: '#/components/schemas/Currency' } } } }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+    delete:
+      summary: Delete a currency (admin); the default one stays
+      operationId: deleteCurrency
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: '#/components/parameters/Code' }]
+      responses:
+        '204': { description: Deleted. }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
   /calculate:
     post:
       summary: Calculate the tip, the total and the share per person
@@ -184,6 +282,12 @@ paths:
         '422': { $ref: '#/components/responses/Problem' }
         '503': { $ref: '#/components/responses/Problem' }
 components:
+  parameters:
+    Code:
+      name: code
+      in: path
+      required: true
+      schema: { $ref: '#/components/schemas/CurrencyCode' }
   securitySchemes:
     bearerAuth:
       type: http

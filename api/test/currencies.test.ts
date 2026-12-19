@@ -113,12 +113,6 @@ describe('GET /v1/currencies/{code}', () => {
     expect(status).toBe(400)
     expect(body.code).toBe('CODE_FORMAT')
   })
-
-  it('405 for DELETE until currencies can be changed', async () => {
-    const res = await app.request('/v1/currencies/USD', { method: 'DELETE' }, { COMMIT_SHA: 'test', DB: d1.db })
-    expect(res.status).toBe(405)
-    expect(res.headers.get('Allow')).toContain('GET')
-  })
 })
 
 describe('POST /v1/calculate with the database', () => {
