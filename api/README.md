@@ -3,9 +3,9 @@
 REST API for [Tip Calculator](https://t605.github.io/TipCalculator/), built on Cloudflare Workers (free plan) with [Hono](https://hono.dev).
 It exists so the project can be tested end to end with Postman, Playwright and Jira: currencies, tip calculation and saved bills, with GET, POST, PUT, PATCH and DELETE.
 
-Status: **stage 4 of 13**: health, version, the common error format, the tip calculation and reading currencies from the database, deployed to Cloudflare automatically.
+Status: **stage 5 of 13**: health, version, the common error format, the tip calculation, reading currencies from the database and logging in, deployed to Cloudflare automatically.
 
-Changing data will need a login (from stage 5), and its passwords are not published. Access for a review can be given on request. The full contract is the Postman collection "Tip Calculator", folder 5.
+Changing data needs a login, and its passwords are not published. Access for a review can be given on request. The full contract is the Postman collection "Tip Calculator", folder 5.
 
 ## Run it on your computer
 
@@ -32,7 +32,8 @@ npm run typecheck
 | Method | Path | Answer |
 |---|---|---|
 | GET | `/v1/health` | 200 `{ "status": "ok", "db": "ok" }` |
-| GET | `/v1/version` | 200 `{ "version": "0.4.0", "commit": "..." }` |
+| GET | `/v1/version` | 200 `{ "version": "0.5.0", "commit": "..." }` |
+| POST | `/v1/auth/token` | 200 `{ "token": "...", "tokenType": "Bearer", "expiresIn": 3600, "role": "admin" }`; 401 `BAD_CREDENTIALS` |
 | GET | `/v1/currencies` | 200 `{ "items": [...], "total": 8 }`; `?enabled=true` for switched-on ones only |
 | GET | `/v1/currencies/{code}` | 200 one currency; 404 `CURRENCY_NOT_FOUND`; 400 `CODE_FORMAT` for `usd` |
 | POST | `/v1/calculate` | 200 with the tip, total and share per person, see below |
@@ -66,6 +67,17 @@ curl -X POST https://tip-calculator-api.yeruhi.workers.dev/v1/calculate \
 | `convertTo` | Optional, same list. Adds a `converted` block at today's [Frankfurter](https://frankfurter.dev) rate |
 
 Any other field is refused with 400 `FIELD_NOT_ALLOWED`. Amounts are rounded to cents; `formatted` writes them the way the site does (for example `11 500` for forints).
+
+## Login and roles
+
+`POST /v1/auth/token` with `{"username": "...", "password": "..."}` gives a token for 1 hour. Send it as `Authorization: Bearer <token>`.
+
+| User | Role | May |
+|---|---|---|
+| `admin` | admin | everything, including adding, changing and deleting currencies |
+| `demo` | user | read, calculate, keep its own saved bills |
+
+No token gives 401 `TOKEN_MISSING`, a token this API did not issue gives 401 `TOKEN_INVALID`, a token older than 1 hour gives 401 `TOKEN_EXPIRED`, and the wrong role gives 403 `FORBIDDEN_ROLE`. The passwords are not published; access for a review can be given on request.
 
 ## Database
 
@@ -121,4 +133,12 @@ Rule of thumb: 400 = "I could not read the request", 422 = "I read it, but it is
 
 ## Secrets
 
-No password or key is ever committed. Locally they go in `api/.dev.vars` (copy `.dev.vars.example`; the file is in `.gitignore`). On Cloudflare they are set with `npx wrangler secret put NAME`.
+No password or key is ever committed.
+
+| Secret | What it is |
+|---|---|
+| `ADMIN_PASSWORD` | Password of `admin` |
+| `DEMO_PASSWORD` | Password of `demo` |
+| `TOKEN_SECRET` | Signs the tokens; a random string of 32 characters or more |
+
+On Cloudflare: Workers & Pages > tip-calculator-api > Settings > Variables and Secrets > Add, type Secret (or `npx wrangler secret put NAME`). Locally: copy `.dev.vars.example` to `.dev.vars` (it is in `.gitignore`) and put your own values there.

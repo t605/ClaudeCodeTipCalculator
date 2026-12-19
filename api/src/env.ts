@@ -7,6 +7,14 @@ export interface Env {
   FRANKFURTER_URL?: string
   /** The D1 database (binding DB in wrangler.jsonc). */
   DB?: D1Database
+  /** Secrets, set in Cloudflare (Settings > Variables and Secrets) and locally in api/.dev.vars. */
+  ADMIN_PASSWORD?: string
+  DEMO_PASSWORD?: string
+  /** Signs the login tokens; at least 32 characters. */
+  TOKEN_SECRET?: string
 }
 
-export type AppEnv = { Bindings: Env }
+export type AppEnv = {
+  Bindings: Env
+  Variables: { user: { username: string; role: 'admin' | 'user' } }
+}
