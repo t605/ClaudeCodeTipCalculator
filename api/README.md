@@ -5,7 +5,7 @@ It exists so the project can be tested end to end with Postman, Playwright and J
 
 Documentation with every request, answer and error: **[/v1/docs](https://tip-calculator-api.yeruhi.workers.dev/v1/docs)** (Swagger UI), from [openapi.yaml](openapi.yaml).
 
-Status: **stage 8 of 13, plus documentation**: health, version, the common error format, the tip calculation, logging in, currencies (anyone reads, the admin adds, changes and deletes), saved bills (each user keeps their own) and exchange rates, deployed to Cloudflare automatically.
+Status: **stage 9 of 13, plus documentation**: health, version, the common error format, the tip calculation, logging in, currencies (anyone reads, the admin adds, changes and deletes), saved bills (each user keeps their own), exchange rates and a nightly reset of the test data, deployed to Cloudflare automatically.
 
 Changing data needs a login, and its passwords are not published. Access for a review can be given on request. The full contract is the Postman collection "Tip Calculator", folder 5.
 
@@ -35,7 +35,7 @@ npm run lint:openapi
 | Method | Path | Answer |
 |---|---|---|
 | GET | `/v1/health` | 200 `{ "status": "ok", "db": "ok" }` |
-| GET | `/v1/version` | 200 `{ "version": "0.9.0", "commit": "..." }` |
+| GET | `/v1/version` | 200 `{ "version": "0.10.0", "commit": "..." }` |
 | GET | `/v1/docs` | the documentation page |
 | GET | `/v1/openapi.yaml` | the OpenAPI 3.1 description |
 | POST | `/v1/auth/token` | 200 `{ "token": "...", "tokenType": "Bearer", "expiresIn": 3600, "role": "admin" }`; 401 `BAD_CREDENTIALS` |
@@ -51,6 +51,7 @@ npm run lint:openapi
 | PUT | `/v1/bills/{id}` | logged in: replaces the bill and recalculates |
 | PATCH | `/v1/bills/{id}` | logged in: changes the fields sent and recalculates |
 | DELETE | `/v1/bills/{id}` | logged in: 204 |
+| POST | `/v1/admin/reset` | admin: 200 `{ "currencies": 8, "bills": 0, "resetAt": "..." }`, the test data back to the start; demo gets 403 `FORBIDDEN_ROLE` |
 | GET | `/v1/rates?base=USD&quotes=ILS,EUR` | 200 today's rates, kept for 1 hour, see below; 422 `CURRENCY_UNKNOWN` for a code not in the list; 503 `UPSTREAM_UNAVAILABLE` if Frankfurter is down |
 | POST | `/v1/calculate` | 200 with the tip, total and share per person, see below |
 
@@ -114,6 +115,10 @@ No token gives 401 `TOKEN_MISSING`, a token this API did not issue gives 401 `TO
 ## Database
 
 Cloudflare D1 (free plan), database `tip-calculator-db`. The tables come from the files in [migrations](migrations): `0001_init.sql` creates them, `0002_seed.sql` adds the eight site currencies with the same formats as `src/money.ts`, `0003_bills.sql` adds the saved bills. The deploy workflow applies new migrations before each deploy.
+
+### Nightly reset
+
+Every night at 03:00 UTC a Cloudflare Cron Trigger (free plan) puts the test data back to the start: every saved bill is deleted and the currencies are again the eight from `0002_seed.sql`, so a currency added, changed or switched off during testing doesn't stay. The admin can do the same at any time with `POST /v1/admin/reset`; the Postman folder 5.8 Clean up ends every run with it. Both run in one transaction, so a failure leaves the data as it was.
 
 ## Deploy
 

@@ -1,12 +1,12 @@
 openapi: 3.1.0
 info:
   title: Tip Calculator API
-  version: 0.9.0
+  version: 0.10.0
   description: |
     REST API for Tip Calculator (https://t605.github.io/TipCalculator/) on Cloudflare Workers.
     Service endpoints, the common error format, the tip calculation, logging in, currencies
-    (read by anyone, changed by the admin), saved bills (each user keeps their own) and
-    exchange rates.
+    (read by anyone, changed by the admin), saved bills (each user keeps their own),
+    exchange rates, and a reset of the test data (by the admin and every night at 03:00 UTC).
 servers:
   - url: https://tip-calculator-api.yeruhi.workers.dev/v1
     description: Live (subdomain may differ)
@@ -48,7 +48,7 @@ paths:
                 type: object
                 required: [version, commit]
                 properties:
-                  version: { type: string, pattern: '^\d+\.\d+\.\d+$', examples: ['0.9.0'] }
+                  version: { type: string, pattern: '^\d+\.\d+\.\d+$', examples: ['0.10.0'] }
                   commit: { type: string, examples: ['3150ef4', 'local'] }
         '405': { $ref: '#/components/responses/MethodNotAllowed' }
   /auth/token:
@@ -357,6 +357,30 @@ paths:
         '401': { $ref: '#/components/responses/Problem' }
         '503': { $ref: '#/components/responses/Problem' }
         '404': { $ref: '#/components/responses/Problem' }
+  /admin/reset:
+    post:
+      summary: Put the test data back to the start (8 currencies, 0 bills)
+      description: |
+        Deletes every saved bill and every currency, then adds the eight site currencies again,
+        in one transaction. The same reset runs every night at 03:00 UTC. Admin only.
+      operationId: resetTestData
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200':
+          description: The data is back to the start.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [currencies, bills, resetAt]
+                properties:
+                  currencies: { type: integer, examples: [8] }
+                  bills: { type: integer, examples: [0] }
+                  resetAt: { type: string, format: date-time }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { description: 'The token is not the admin''s (code FORBIDDEN_ROLE).', content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } } }
+        '405': { $ref: '#/components/responses/MethodNotAllowed' }
+        '503': { $ref: '#/components/responses/Problem' }
   /rates:
     get:
       summary: Today's exchange rates between the API's currencies

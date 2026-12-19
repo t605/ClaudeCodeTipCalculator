@@ -32,6 +32,10 @@ class FakeStatement {
     const info = this.db.prepare(this.sql).run(...this.params)
     return { success: true, meta: { changes: Number(info.changes) } }
   }
+
+  runNow(): void {
+    this.db.prepare(this.sql).run(...this.params)
+  }
 }
 
 export interface FakeD1 {
@@ -46,7 +50,21 @@ export function createFakeD1(): FakeD1 {
   for (const file of readdirSync(dir).filter((f) => f.endsWith('.sql')).sort()) {
     sqlite.exec(readFileSync(join(dir, file), 'utf8'))
   }
-  const db = { prepare: (sql: string) => new FakeStatement(sqlite, sql) }
+  const db = {
+    prepare: (sql: string) => new FakeStatement(sqlite, sql),
+    // Like D1: all statements in one transaction, so a failure leaves nothing half done.
+    batch: async (statements: FakeStatement[]) => {
+      sqlite.exec('BEGIN')
+      try {
+        for (const st of statements) st.runNow()
+        sqlite.exec('COMMIT')
+      } catch (err) {
+        sqlite.exec('ROLLBACK')
+        throw err
+      }
+      return statements.map(() => ({ success: true }))
+    },
+  }
   return { db: db as unknown as D1Database, sqlite }
 }
 
@@ -56,5 +74,5 @@ export function brokenD1(): D1Database {
     throw new Error('D1 is down')
   }
   const statement = { bind: () => statement, first: fail, all: fail, run: fail }
-  return { prepare: () => statement } as unknown as D1Database
+  return { prepare: () => statement, batch: fail } as unknown as D1Database
 }

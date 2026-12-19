@@ -2,6 +2,14 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). The site has its own changelog in the repository root.
 
+## [0.10.0] - 2026-12-19
+
+Stage 9 of the plan: cleaning up the test data.
+
+### Added
+- `POST /v1/admin/reset` (admin only): deletes every saved bill and currency and adds the eight site currencies again, in one transaction. Answers `{ "currencies": 8, "bills": 0, "resetAt": "..." }`. The demo user gets 403 `FORBIDDEN_ROLE`.
+- A Cloudflare Cron Trigger runs the same reset every night at 03:00 UTC.
+
 ## [0.9.0] - 2026-12-19
 
 Stage 8 of the plan: exchange rates.
