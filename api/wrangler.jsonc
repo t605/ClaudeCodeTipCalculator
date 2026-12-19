@@ -7,6 +7,8 @@
   "main": "src/index.ts",
   "compatibility_date": "2026-12-01",
   "observability": { "enabled": true },
+  // openapi.yaml is served by GET /v1/openapi.yaml and shown by GET /v1/docs.
+  "rules": [{ "type": "Text", "globs": ["**/*.yaml"], "fallthrough": true }],
   // The database. Its tables come from the files in migrations/, applied by the deploy workflow.
   "d1_databases": [
     {

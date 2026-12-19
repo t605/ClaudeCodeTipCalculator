@@ -3,7 +3,9 @@
 REST API for [Tip Calculator](https://t605.github.io/TipCalculator/), built on Cloudflare Workers (free plan) with [Hono](https://hono.dev).
 It exists so the project can be tested end to end with Postman, Playwright and Jira: currencies, tip calculation and saved bills, with GET, POST, PUT, PATCH and DELETE.
 
-Status: **stage 7 of 13**: health, version, the common error format, the tip calculation, logging in, currencies (anyone reads, the admin adds, changes and deletes) and saved bills (each user keeps their own), deployed to Cloudflare automatically.
+Documentation with every request, answer and error: **[/v1/docs](https://tip-calculator-api.yeruhi.workers.dev/v1/docs)** (Swagger UI), from [openapi.yaml](openapi.yaml).
+
+Status: **stage 7 of 13, plus documentation**: health, version, the common error format, the tip calculation, logging in, currencies (anyone reads, the admin adds, changes and deletes) and saved bills (each user keeps their own), deployed to Cloudflare automatically.
 
 Changing data needs a login, and its passwords are not published. Access for a review can be given on request. The full contract is the Postman collection "Tip Calculator", folder 5.
 
@@ -20,11 +22,12 @@ npx wrangler dev
 
 The second line creates the tables and the eight currencies in a local copy of the database (once, and again after a new migration). Then open http://localhost:8787/v1/health. It should show `{"status":"ok","db":"ok"}`.
 
-Tests and type check:
+Tests, type check and the OpenAPI check:
 
 ```bash
 npm test
 npm run typecheck
+npm run lint:openapi
 ```
 
 ## Endpoints so far
@@ -32,7 +35,9 @@ npm run typecheck
 | Method | Path | Answer |
 |---|---|---|
 | GET | `/v1/health` | 200 `{ "status": "ok", "db": "ok" }` |
-| GET | `/v1/version` | 200 `{ "version": "0.7.0", "commit": "..." }` |
+| GET | `/v1/version` | 200 `{ "version": "0.8.0", "commit": "..." }` |
+| GET | `/v1/docs` | the documentation page |
+| GET | `/v1/openapi.yaml` | the OpenAPI 3.1 description |
 | POST | `/v1/auth/token` | 200 `{ "token": "...", "tokenType": "Bearer", "expiresIn": 3600, "role": "admin" }`; 401 `BAD_CREDENTIALS` |
 | GET | `/v1/currencies` | 200 `{ "items": [...], "total": 8 }`; `?enabled=true` for switched-on ones only |
 | GET | `/v1/currencies/{code}` | 200 one currency; 404 `CURRENCY_NOT_FOUND`; 400 `CODE_FORMAT` for `usd` |

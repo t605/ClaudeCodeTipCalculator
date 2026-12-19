@@ -74,6 +74,10 @@ test-data/
 ## Deployment
 Every push to `main` runs the unit tests, builds the app and publishes it to GitHub Pages (repository **Settings > Pages > Source: GitHub Actions**). The build uses relative paths, so it works under any repository name.
 
+## API
+
+Tip Calculator also has its own REST API on Cloudflare Workers: tip calculation, currencies and saved bills, with GET, POST, PUT, PATCH and DELETE. Documentation: [tip-calculator-api.yeruhi.workers.dev/v1/docs](https://tip-calculator-api.yeruhi.workers.dev/v1/docs). Code, error codes and how to run it: [api/README.md](api/README.md).
+
 ## Testing the web app
 
 This app is a practice target for web test automation (Playwright, Selenium, Cypress). The unit tests (`npm test`) cover the logic only; UI tests are written separately.

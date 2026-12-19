@@ -1,6 +1,6 @@
 {
   "name": "tip-calculator-api",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "private": true,
   "type": "module",
   "description": "REST API for Tip Calculator on Cloudflare Workers: currencies, tip calculation and saved bills.",
@@ -8,13 +8,15 @@
     "dev": "wrangler dev",
     "deploy": "wrangler deploy",
     "test": "vitest run",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "lint:openapi": "redocly lint openapi.yaml"
   },
   "dependencies": {
     "hono": "^5.0.3"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20261217.1",
+    "@redocly/cli": "^2.97.0",
     "@types/node": "^22.20.8",
     "typescript": "^7.1.2",
     "vitest": "^5.1.2",
