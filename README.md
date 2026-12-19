@@ -1,6 +1,6 @@
 # Tip Calculator
 
-[![API tests](https://github.com/t605/TipCalculator/actions/workflows/api-tests.yml/badge.svg)](https://github.com/t605/TipCalculator/actions/workflows/api-tests.yml) [![Deploy](https://github.com/t605/TipCalculator/actions/workflows/deploy.yml/badge.svg)](https://github.com/t605/TipCalculator/actions/workflows/deploy.yml)
+[![API tests](https://github.com/t605/TipCalculator/actions/workflows/api-tests.yml/badge.svg)](https://github.com/t605/TipCalculator/actions/workflows/api-tests.yml) [![UI tests](https://github.com/t605/TipCalculator/actions/workflows/ui-tests.yml/badge.svg)](https://github.com/t605/TipCalculator/actions/workflows/ui-tests.yml) [![Deploy](https://github.com/t605/TipCalculator/actions/workflows/deploy.yml/badge.svg)](https://github.com/t605/TipCalculator/actions/workflows/deploy.yml)
 
 A mobile-first web app that works out the tip, the total and each person's share of a restaurant bill, and can show the total in a second currency.
 It is also a public practice target for web test automation: every control has a stable test id, and the rules below say exactly what the app should do.
@@ -96,7 +96,7 @@ This app is a practice target for web test automation (Playwright, Selenium, Cyp
 Installing Node.js, winget, Playwright, Newman and k6 on a new computer (once, before the first test run), and fixes for the usual errors: [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md).
 
 ### Playwright in this repository
-The folder [e2e/](e2e/) has the Playwright setup with a first example test, for desktop Chrome and a phone. How to install and run it: [e2e/README.md](e2e/README.md).
+The folder [e2e/](e2e/) has the Playwright UI tests, for desktop Chrome and a phone. How to install and run them: [e2e/README.md](e2e/README.md). They also run in GitHub Actions against the live site every night, after every site deploy and when the tests change; the latest report is at [t605.github.io/TipCalculator/reports/playwright/](https://t605.github.io/TipCalculator/reports/playwright/).
 
 ### Where to run the tests
 - Locally: `npm run dev`, then http://localhost:5173.
