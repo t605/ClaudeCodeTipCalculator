@@ -2,6 +2,25 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). The site has its own changelog in the repository root.
 
+## [1.0.0] - 2026-12-19
+
+Stage 13 of the plan: the first stable version. No change to the endpoints, requests or answers since 0.10.0; from now on a change that breaks a request or an answer gets a new major version.
+
+### What 1.0.0 includes
+- `GET /v1/health`, `GET /v1/version`.
+- `POST /v1/calculate`: tip, total and per-person shares, with conversion to a second currency.
+- `POST /v1/auth/token`: token login, roles admin and demo.
+- `/v1/currencies`: full CRUD (admin), switching a currency on and off, checked against Frankfurter when added.
+- `/v1/bills`: full CRUD of saved bills, each user sees only their own.
+- `GET /v1/rates`: exchange rates between switched-on currencies, cached for 1 hour.
+- `POST /v1/admin/reset` and a nightly reset of the test data at 03:00 UTC.
+- Errors as RFC 9457 problem+json with stable `code` values; documentation at `/v1/docs` (OpenAPI 3.1).
+
+### Tested by
+- 161 unit tests (Vitest) on every push, before the deploy.
+- The Postman collection, run by Newman against the live API every night and after every deploy (57 requests, 202 checks in the last run).
+- A light k6 load test, run by hand.
+
 ## [0.10.0] - 2026-12-19
 
 Stage 9 of the plan: cleaning up the test data.
